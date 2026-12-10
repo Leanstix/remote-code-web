@@ -8,7 +8,7 @@ Registration and sign-in, workstation setup and pairing instructions, Android do
 
 ## Status
 
-The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, follow-ups, and terminal navigation keys. Layouts were checked in Chromium at desktop and phone widths.
+The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, application-window images, follow-ups, navigation keys, scaled clicks, and image zoom and pan. Layouts were checked in Chromium at desktop and phone widths.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Share an existing tmux pane from the workstation. Select that source to see output. Add `--interactive` to the sharing command to enable phone or browser input.
+Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Run `remote-code windows` on the workstation, then `remote-code share --window WINDOW_ID` using the exact listed ID. Select the source to view the application. Linux X11 can add `--interactive` to enable clicks, typing, and keys with xdotool and x11-utils installed. Zoom controls preserve the native tap position. Terminal sharing remains available through the tmux adapter.
 
 ```sh
 npm run build
@@ -27,7 +27,7 @@ npm run build
 
 The development proxy forwards HTTP and WebSocket `/v1` requests to the backend. For production, serve `dist` behind HTTPS and proxy `/v1` to the server with WebSocket upgrades enabled. A separate API origin can be set with `VITE_API_URL` at build time and included in the server's `ALLOWED_ORIGINS`.
 
-Account tokens stay in browser memory. Reloading requires signing in again. The Android setup link points to build instructions while a signed APK release is pending. General window streaming and rich assistant question cards remain planned.
+Account tokens stay in browser memory. Reloading requires signing in again. The Android setup link points to build instructions while a signed APK release is pending. Windows and macOS capture runtime validation, their native input adapters, Wayland integration, and rich assistant question cards remain pending. A real existing Linux application was viewed, answered, and sent a typed follow-up through the web interface. Stale-image taps and window closure were also checked.
 
 ## Related repositories
 
