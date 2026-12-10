@@ -34,7 +34,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
         {devices.map(device => <div className="device" key={device.id}><div><strong>{device.name}</strong>
           <small>Paired workstation</small></div><button onClick={() => void revoke(device)}>Disconnect</button></div>)}
       </section><section className="card"><h2>Connect a workstation</h2>
-        <p>Install Node.js 24 or newer and tmux on Linux, macOS, or WSL.</p>
+        <p>Install Node.js 24 or newer. The agent installs its desktop capture runtime.</p>
         <details><summary>Install the workstation agent</summary><pre><code>{`git clone -b feat/connection-foundation https://github.com/Leanstix/remote-code-agent.git
 cd remote-code-agent
 npm ci
@@ -44,6 +44,10 @@ npm link`}</code></pre></details>
         <form onSubmit={approve}><label>Code displayed on your workstation<input name="code" required
           autoComplete="off" maxLength={10} placeholder="Pairing code" /></label>
           <button className="primary" disabled={busy}>{busy ? 'Connecting…' : 'Approve workstation'} →</button></form>
+        <details><summary>Share an application window</summary><pre><code>{`remote-code windows
+remote-code share --window WINDOW_ID`}</code></pre>
+          <p>Use the exact ID from the window list. Linux X11 can add --interactive for taps and typing with xdotool and x11-utils installed.</p>
+          <p>Windows and macOS viewing need platform validation. Wayland portal support is pending. Terminal sessions use the tmux adapter.</p></details>
       </section></div>
       <p role="status">{notice}</p>
       <section className="card setup"><h2>Continue on Android</h2><p>The Android app is in development.
