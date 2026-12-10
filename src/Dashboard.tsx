@@ -35,7 +35,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
           <small>Paired workstation</small></div><button onClick={() => void revoke(device)}>Disconnect</button></div>)}
       </section><section className="card"><h2>Connect a workstation</h2>
         <p>Install Node.js 24 or newer. The agent installs its desktop capture runtime.</p>
-        <details><summary>Install the workstation agent</summary><pre><code>{`git clone -b feat/connection-foundation https://github.com/Leanstix/remote-code-agent.git
+        <details><summary>Install the workstation agent</summary><pre><code>{`git clone -b feat/native-desktop-controls https://github.com/Leanstix/remote-code-agent.git
 cd remote-code-agent
 npm ci
 npm run build
@@ -46,8 +46,8 @@ npm link`}</code></pre></details>
           <button className="primary" disabled={busy}>{busy ? 'Connecting…' : 'Approve workstation'} →</button></form>
         <details><summary>Share an application window</summary><pre><code>{`remote-code windows
 remote-code share --window WINDOW_ID`}</code></pre>
-          <p>Use the exact ID from the window list. Linux X11 can add --interactive for taps and typing with xdotool and x11-utils installed.</p>
-          <p>Windows and macOS viewing need platform validation. Wayland portal support is pending. Terminal sessions use the tmux adapter.</p></details>
+          <p>Use the exact ID from the window list. Add --interactive to allow clicks, typing, scrolling, dragging, and keyboard shortcuts.</p>
+          <p>Windows uses native controls. On macOS, allow Accessibility and Screen Recording. Linux X11 requires xdotool and x11-utils. On Wayland, use portal:window and choose one application in the workstation system picker. Portal backend compatibility varies. Terminal sessions use the tmux adapter.</p></details>
       </section></div>
       <p role="status">{notice}</p>
       <section className="card setup"><h2>Continue on Android</h2><p>The Android app is in development.
