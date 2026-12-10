@@ -29,7 +29,7 @@ export function Terminal({ token }: { token: string }) {
         <button key={key} disabled={!relay.ready || !relay.selected?.interactive || relay.pending}
           onClick={() => relay.pressKey(key)}>{key === 'C-c' ? (windowSelected ? 'Ctrl+C' : 'Interrupt') : key}</button>)}</div>
       <Shortcuts enabled={relay.ready && !!relay.selected?.interactive && !relay.pending} onKey={relay.pressKey} />
-      <form className="composer" onSubmit={submit}><textarea aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} placeholder="Send a follow-up or answer…" rows={3}
+      <form className="composer" onSubmit={submit}><textarea autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} placeholder="Send a follow-up or answer…" rows={3}
         value={draft} onChange={event => setDraft(event.target.value)} maxLength={8000}
         onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
           event.preventDefault(); event.currentTarget.form?.requestSubmit();
