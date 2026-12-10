@@ -33,8 +33,12 @@ export function useRelay(token: string) {
         if (message.type === 'sources') {
           setSources(message.sources);
           const current = selection.current;
-          if (current && message.sources.some((source: SharedSource) => source.id === current.id && source.deviceId === current.deviceId)) {
-            ws.send(JSON.stringify({ type: 'subscribe', deviceId: current.deviceId, sourceId: current.id }));
+          const updated: SharedSource | undefined = message.sources.find((source: SharedSource) => source.id === current?.id && source.deviceId === current?.deviceId);
+          if (updated) {
+            if (updated.kind !== current?.kind) { setText(''); setFrame(null); }
+            selection.current = updated;
+            setSelected(updated);
+            ws.send(JSON.stringify({ type: 'subscribe', deviceId: updated.deviceId, sourceId: updated.id }));
           } else if (current) { setReady(false); setSelected(null); selection.current = null; setText(''); setFrame(null); }
         }
         if (message.type === 'subscribed') setReady(true);
@@ -58,6 +62,7 @@ export function useRelay(token: string) {
     return () => { stopped = true; clearTimeout(retry); socket.current?.close(); };
   }, [token]);
   function select(source: SharedSource) {
+    if (socket.current?.readyState !== WebSocket.OPEN) { setNotice('Wait for the connection before selecting a source.'); return; }
     selection.current = source; setSelected(source); setText(''); setFrame(null); setReady(false); setNotice('');
     socket.current?.send(JSON.stringify({ type: 'subscribe', deviceId: source.deviceId, sourceId: source.id }));
   }
