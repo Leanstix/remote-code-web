@@ -22,8 +22,8 @@ export function Terminal({ token }: { token: string }) {
           {' · '}{source.interactive ? 'Interactive' : 'View only'}</small></div><span>→</span></button>)}
     </aside><div className="terminal-panel"><div className="terminal-heading"><span>{relay.selected?.name ?? 'Shared source'}</span>
       <small>{relay.ready ? 'Live' : 'Awaiting connection'}</small></div>
-      {windowSelected ? <WindowView frame={relay.frame} interactive={relay.ready && !!relay.selected?.interactive && !relay.pending}
-        onPointer={relay.pointer} /> : <pre aria-label="Terminal output" tabIndex={0}>{relay.text || (relay.selected ? 'Waiting for terminal output…' : 'Select a shared source to see its output.')}</pre>}
+      {windowSelected ? <WindowView frame={relay.frame} interactive={relay.ready && !!relay.selected?.interactive} busy={relay.pending}
+        onPointer={relay.pointer} onScroll={relay.scroll} onDrag={relay.drag} /> : <pre aria-label="Terminal output" tabIndex={0}>{relay.text || (relay.selected ? 'Waiting for terminal output…' : 'Select a shared source to see its output.')}</pre>}
       <div className="terminal-keys">{['Up', 'Down', 'Left', 'Right', 'Tab', 'Space', 'Enter', 'Escape', 'C-c'].map(key =>
         <button key={key} disabled={!relay.ready || !relay.selected?.interactive || relay.pending}
           onClick={() => relay.pressKey(key)}>{key === 'C-c' ? (windowSelected ? 'Ctrl+C' : 'Interrupt') : key}</button>)}</div>

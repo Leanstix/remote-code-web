@@ -352,6 +352,7 @@ details code {
 .window-surface p { padding: 24px; }
 .interactive-window { cursor: crosshair; }
 .window-tools {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: flex-end;
