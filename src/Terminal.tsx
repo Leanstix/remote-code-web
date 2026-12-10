@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRelay } from './useRelay';
 import { WindowView } from './WindowView';
+import { Shortcuts } from './Shortcuts';
 
 export function Terminal({ token }: { token: string }) {
   const relay = useRelay(token);
@@ -27,8 +28,12 @@ export function Terminal({ token }: { token: string }) {
       <div className="terminal-keys">{['Up', 'Down', 'Left', 'Right', 'Tab', 'Space', 'Enter', 'Escape', 'C-c'].map(key =>
         <button key={key} disabled={!relay.ready || !relay.selected?.interactive || relay.pending}
           onClick={() => relay.pressKey(key)}>{key === 'C-c' ? (windowSelected ? 'Ctrl+C' : 'Interrupt') : key}</button>)}</div>
-      <form className="composer" onSubmit={submit}><input aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} placeholder="Send a follow-up or answer…"
+      <Shortcuts enabled={relay.ready && !!relay.selected?.interactive && !relay.pending} onKey={relay.pressKey} />
+      <form className="composer" onSubmit={submit}><textarea aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} placeholder="Send a follow-up or answer…" rows={3}
         value={draft} onChange={event => setDraft(event.target.value)} maxLength={8000}
+        onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault(); event.currentTarget.form?.requestSubmit();
+        } }}
         disabled={!relay.ready || !relay.selected?.interactive || relay.pending} required />
         <button className="primary" disabled={!relay.ready || !relay.selected?.interactive || relay.pending || !draft}>Send ↵</button></form>
       {windowSelected && relay.selected?.interactive && <label className="enter-option"><input type="checkbox" checked={enter}
