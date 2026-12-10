@@ -8,7 +8,7 @@ Registration and sign-in, workstation setup and pairing instructions, Android do
 
 ## Status
 
-The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, application-window images, follow-ups, navigation keys, scaled clicks, and image zoom and pan. Layouts were checked in Chromium at desktop and phone widths.
+The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, application-window images, follow-ups, navigation keys, scaled clicks, image zoom and preview panning, application scrolling and dragging, multiline text, and configurable keyboard shortcuts. Layouts were checked in Chromium at desktop and phone widths.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Run `remote-code windows` on the workstation, then `remote-code share --window WINDOW_ID` using the exact listed ID. Select the source to view the application. Linux X11 can add `--interactive` to enable clicks, typing, and keys with xdotool and x11-utils installed. Zoom controls preserve the native tap position. Terminal sharing remains available through the tmux adapter.
+Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Run `remote-code windows` on the workstation, then `remote-code share --window WINDOW_ID` using the exact listed ID. Select the source to view the application. Add `--interactive` to allow input. Windows and macOS use native input adapters. Linux X11 requires xdotool and x11-utils. Wayland uses `portal:window` with a local system picker, subject to portal backend compatibility. Zoom controls preserve the native tap position. Terminal sharing remains available through the tmux adapter.
 
 ```sh
 npm run build
@@ -27,7 +27,7 @@ npm run build
 
 The development proxy forwards HTTP and WebSocket `/v1` requests to the backend. For production, serve `dist` behind HTTPS and proxy `/v1` to the server with WebSocket upgrades enabled. A separate API origin can be set with `VITE_API_URL` at build time and included in the server's `ALLOWED_ORIGINS`.
 
-Account tokens stay in browser memory. Reloading requires signing in again. The Android setup link points to build instructions while a signed APK release is pending. Windows and macOS capture runtime validation, their native input adapters, Wayland integration, and rich assistant question cards remain pending. A real existing Linux application was viewed, answered, and sent a typed follow-up through the web interface. Stale-image taps and window closure were also checked.
+Account tokens stay in browser memory. Reloading requires signing in again. The Android setup link points to build instructions while a signed APK release is pending. Windows, macOS, and Linux X11 pass the agent native capture and input integration suite. Rich assistant question cards remain pending. A real existing Linux application was viewed, answered, and sent a typed follow-up through the web interface. Stale-image taps and window closure were also checked.
 
 ## Related repositories
 
@@ -39,3 +39,16 @@ Account tokens stay in browser memory. Reloading requires signing in again. The 
 ## License
 
 License selection is pending. No open-source license has been granted yet.
+
+## Application controls
+
+Mouse wheel gestures scroll inside the application. Hold Alt or choose **Pan preview** to scroll around the local image. Drag across the image to send one bounded application drag. Gestures leaving the window are cancelled. The original displayed frame identifies the gesture so expired or resized views fail safely.
+
+Plain Enter creates a new line in the composer. Use **Send** or Ctrl/Command+Enter to send. **Keyboard shortcuts** includes common actions and custom combinations with Control, Alt, Shift, Command/Windows, and a platform-aware primary modifier.
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser test checks relay payloads for clicks, scrolling, dragging, multiline text, and shortcuts. Set `CHROMIUM_PATH` to use an existing Chromium installation.
