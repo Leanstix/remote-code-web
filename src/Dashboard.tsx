@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, type Session } from './api';
+import { Terminal } from './Terminal';
 
 type Device = { id: string; name: string };
 export function Dashboard({ session, onLogout }: { session: Session; onLogout: () => void }) {
@@ -27,6 +28,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
     <header><a className="brand" href="/">Remote Code<span>↗</span></a>
       <div className="account"><span>{session.user.email}</span><button onClick={onLogout}>Sign out</button></div></header>
     <main><div className="page-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Pick up where you left off.</h1></div></div>
+      <Terminal token={session.token} />
       <div className="workspace-grid"><section className="card"><h2>Workstations</h2>
         {devices.length === 0 && <p>Your connected computers will appear here. Pair your first workstation to get started.</p>}
         {devices.map(device => <div className="device" key={device.id}><div><strong>{device.name}</strong>
