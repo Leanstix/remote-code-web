@@ -339,6 +339,25 @@ details code {
     monospace;
   padding: 8px;
 }
+.window-surface {
+  min-height: 260px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.window-surface img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.window-surface p { padding: 24px; }
+.interactive-window { cursor: crosshair; }
+.enter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 16px 16px;
+}
+.enter-option input { width: auto; margin: 0; }
 @media (max-width: 950px) {
   .live-grid {
     grid-template-columns: 1fr;
