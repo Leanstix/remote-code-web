@@ -15,7 +15,7 @@ export function Terminal({ token }: { token: string }) {
         <code>remote-code panes<br/>remote-code share --pane %0</code><small>Add --interactive to allow remote input.</small></>}
       {relay.sources.map(source => <button key={source.deviceId + source.id}
         className={relay.selected?.id === source.id && relay.selected.deviceId === source.deviceId ? 'source active' : 'source'}
-        onClick={() => relay.select(source)}><span>▣</span><div><strong>{source.name}</strong><small>{source.deviceName}
+        onClick={() => relay.select(source)}><div><strong>{source.name}</strong><small>{source.deviceName}
           {' · '}{source.interactive ? 'Interactive' : 'View only'}</small></div><span>→</span></button>)}
     </aside><div className="terminal-panel"><div className="terminal-heading"><span>{relay.selected?.name ?? 'Terminal'}</span>
       <small>{relay.ready ? 'Live' : 'Awaiting connection'}</small></div>

@@ -16,10 +16,10 @@ export function SignIn({ onSession }: { onSession: (value: Session) => void }) {
     finally { setBusy(false); }
   }
   return <main className="auth-layout">
-    <section className="intro"><a className="brand" href="/">Remote Code<span>↗</span></a>
+    <section className="intro"><a className="brand" href="/">Remote Code</a>
       <h1>Your workstation.<br/>Within reach.</h1>
       <p>Follow your terminal. Answer your coding assistant.<br/>Keep things moving from wherever you are.</p>
-      <a href="https://github.com/Leanstix/remote-code-agent">Follow development on GitHub ↗</a>
+      <a href="https://github.com/Leanstix/remote-code-agent">Follow development on GitHub →</a>
     </section>
     <form className="card auth-card" onSubmit={submit}>
       <h2>{register ? 'Create your account' : 'Welcome back'}</h2>

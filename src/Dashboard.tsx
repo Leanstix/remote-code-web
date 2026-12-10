@@ -25,16 +25,21 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
     catch (error) { setNotice((error as Error).message); }
   }
   return <div className="dashboard">
-    <header><a className="brand" href="/">Remote Code<span>↗</span></a>
+    <header><a className="brand" href="/">Remote Code</a>
       <div className="account"><span>{session.user.email}</span><button onClick={onLogout}>Sign out</button></div></header>
-    <main><div className="page-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h1>Pick up where you left off.</h1></div></div>
+    <main><div className="page-heading"><h1>Pick up where you left off.</h1></div>
       <Terminal token={session.token} />
       <div className="workspace-grid"><section className="card"><h2>Workstations</h2>
         {devices.length === 0 && <p>Your connected computers will appear here. Pair your first workstation to get started.</p>}
         {devices.map(device => <div className="device" key={device.id}><div><strong>{device.name}</strong>
           <small>Paired workstation</small></div><button onClick={() => void revoke(device)}>Disconnect</button></div>)}
       </section><section className="card"><h2>Connect a workstation</h2>
-        <p>Build the agent from GitHub, then run it on your computer.</p>
+        <p>Install Node.js 24 or newer and tmux on Linux, macOS, or WSL.</p>
+        <details><summary>Install the workstation agent</summary><pre><code>{`git clone -b feat/connection-foundation https://github.com/Leanstix/remote-code-agent.git
+cd remote-code-agent
+npm ci
+npm run build
+npm link`}</code></pre></details>
         <code>remote-code pair --server YOUR_SERVER_URL</code>
         <form onSubmit={approve}><label>Code displayed on your workstation<input name="code" required
           autoComplete="off" maxLength={10} placeholder="Pairing code" /></label>
@@ -43,7 +48,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
       <p role="status">{notice}</p>
       <section className="card setup"><h2>Continue on Android</h2><p>The Android app is in development.
         Build instructions are available in its repository.</p>
-        <a href="https://github.com/Leanstix/remote-code-android">Android setup ↗</a></section>
+        <a href="https://github.com/Leanstix/remote-code-android">Android setup →</a></section>
     </main>
   </div>;
 }
