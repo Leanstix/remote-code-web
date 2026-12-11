@@ -47,7 +47,7 @@ npm link`}</code></pre></details>
         <details><summary>Share an application window</summary><pre><code>{`remote-code windows
 remote-code share --window WINDOW_ID`}</code></pre>
           <p>Use the exact ID from the window list. Add --interactive to allow clicks, typing, scrolling, dragging, and keyboard shortcuts.</p>
-          <p>Windows uses native controls. On macOS, allow Accessibility and Screen Recording. Linux X11 requires xdotool and x11-utils. On Wayland, use portal:window and choose one application in the workstation system picker. Portal backend compatibility varies. Terminal sessions use the tmux adapter.</p></details>
+          <p>Windows uses native controls. On macOS, allow Accessibility and Screen Recording. Linux X11 requires xdotool, xclip, and x11-utils. On Wayland, use portal:window and choose one application in the workstation system picker. Portal backend compatibility varies. Terminal sessions use the tmux adapter.</p></details>
       </section></div>
       <p role="status">{notice}</p>
       <section className="card setup"><h2>Continue on Android</h2><p>The Android app is in development.
