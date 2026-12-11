@@ -1,0 +1,84 @@
+import {test,expect,type Page} from '@playwright/test';
+const imageData='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP9sAAAAASUVORK5CYII=';
+const source={id:'window-a',deviceId:'office',deviceName:'Office',name:'Editor A',kind:'window',interactive:true};
+const alternate={...source,id:'window-b',name:'Editor B'};
+async function fixture(page:Page,readonly=false){
+ let socket:any;const sent:any[]=[];let count=0;let autoSubscribe=true;
+ const sources=[{...source,interactive:!readonly},alternate];
+ const frame=(id=source.id,frameId=7)=>({type:'frame',sourceId:id,frameId,width:1000,height:760,jpeg:imageData});
+ await page.routeWebSocket('**/v1/connect',ws=>{
+  socket=ws;count++;
+  ws.onMessage(raw=>{
+   const m=JSON.parse(String(raw));sent.push(m);
+   if(m.type==='auth'){ws.send(JSON.stringify({type:'ready'}));ws.send(JSON.stringify({type:'sources',sources}));}
+   if(m.type==='subscribe'&&autoSubscribe){ws.send(JSON.stringify({type:'subscribed',deviceId:m.deviceId,sourceId:m.sourceId}));ws.send(JSON.stringify(frame(m.sourceId)));}
+  });
+ });
+ await page.goto('/test/controls.html');
+ const select=async(name='Editor A')=>{await page.getByRole('button',{name:new RegExp(name)}).click();};
+ await select();await expect(page.getByRole('img',{name:'Shared application window'})).toBeVisible();
+ return {sent,sources,frame,select,send:(message:object)=>socket.send(JSON.stringify(message)),raw:(message:string)=>socket.send(message),close:(code:number)=>socket.close({code}),hold:()=>{autoSubscribe=false;},get connections(){return count;}};
+}
+const key=(page:Page)=>page.getByRole('button',{name:'Enter',exact:true});
+
+test('WEB-PENDING unrelated acknowledgments cannot release or replay pending input',async({page})=>{
+ const f=await fixture(page);await key(page).click();const request=f.sent.at(-1);
+ await expect(key(page)).toBeDisabled();f.send({type:'result',requestId:'not-this-request',ok:true});
+ await expect(key(page)).toBeDisabled();await expect(page.getByText('Sending…',{exact:true})).toBeVisible();
+ f.send({type:'result',requestId:request.requestId,ok:false,error:'Window lost focus'});
+ await expect(key(page)).toBeEnabled();await expect(page.getByText('Window lost focus',{exact:true})).toBeVisible();
+ expect(f.sent.filter(m=>m.type==='key')).toHaveLength(1);
+});
+
+test('WEB-ACCESS read-only windows disable all application input',async({page})=>{
+ const f=await fixture(page,true);const image=page.getByRole('img',{name:'Shared application window'});
+ await expect(key(page)).toBeDisabled();await image.click();await image.hover();await page.mouse.wheel(0,120);
+ expect(f.sent.filter(m=>['pointer','key','scroll','drag','input'].includes(m.type))).toHaveLength(0);
+});
+
+test('WEB-CLOSE source closure removes pixels and prevents further commands',async({page})=>{
+ const f=await fixture(page);f.send({type:'source.closed'});
+ await expect(page.getByRole('img',{name:'Shared application window'})).toHaveCount(0);await expect(key(page)).toBeDisabled();
+});
+
+test('WEB-SUBSCRIBE late acknowledgments and media cannot activate a newly selected source',async({page})=>{
+ const f=await fixture(page);f.hold();await f.select('Editor B');
+ f.send({type:'subscribed',deviceId:source.deviceId,sourceId:source.id});f.send(f.frame());
+ await expect(key(page)).toBeDisabled();await expect(page.getByRole('img',{name:'Shared application window'})).toHaveCount(0);
+ f.send({type:'subscribed',deviceId:alternate.deviceId,sourceId:alternate.id});f.send(f.frame(alternate.id,9));
+ await expect(key(page)).toBeEnabled();await page.getByRole('img',{name:'Shared application window'}).click();
+ await expect.poll(()=>f.sent.at(-1)?.frameId).toBe(9);
+});
+
+test('WEB-CORRELATION results from a previous source cannot settle a newer source operation',async({page})=>{
+ const f=await fixture(page);await key(page).click();const first=f.sent.at(-1);await f.select('Editor B');
+ await expect(key(page)).toBeEnabled();await key(page).click();const second=f.sent.at(-1);
+ f.send({type:'result',requestId:first.requestId,ok:true});await expect(key(page)).toBeDisabled();
+ f.send({type:'result',requestId:second.requestId,ok:true});await expect(key(page)).toBeEnabled();
+});
+
+test('WEB-DRAG a gesture leaving the image is cancelled without native input',async({page})=>{
+ const f=await fixture(page);const box=(await page.getByRole('img',{name:'Shared application window'}).boundingBox())!;
+ await page.mouse.move(box.x+30,box.y+30);await page.mouse.down();await page.mouse.move(box.x-20,box.y+30);await page.mouse.up();
+ await expect(page.getByText('Drag cancelled outside the shared window.')).toBeVisible();expect(f.sent.some(m=>m.type==='drag')).toBe(false);
+});
+
+test('WEB-RECONNECT reconnects and resubscribes without resending uncertain input',async({page})=>{
+ await page.clock.install();const f=await fixture(page);await key(page).click();f.close(1011);
+ await expect(page.getByText(/Disconnected · reconnecting/)).toBeVisible();await expect(key(page)).toBeDisabled();
+ await page.clock.runFor(3000);await expect.poll(()=>f.connections).toBe(2);await expect(key(page)).toBeEnabled();
+ expect(f.sent.filter(m=>m.type==='key')).toHaveLength(1);
+});
+
+test('WEB-REVOKE policy rejection requires sign-in without reconnect attempts',async({page})=>{
+ await page.clock.install();const f=await fixture(page);f.close(1008);
+ await expect(page.getByText('Sign in again to reconnect')).toBeVisible();await page.clock.runFor(30_000);
+ expect(f.connections).toBe(1);await expect(key(page)).toBeDisabled();
+});
+for(const malformed of ['{bad',JSON.stringify({type:'sources',sources:null})]){
+ test(`WEB-PROTOCOL malformed data fails closed ${malformed}`,async({page})=>{
+  await page.clock.install();const errors:Error[]=[];page.on('pageerror',error=>errors.push(error));const f=await fixture(page);
+  f.raw(malformed);await expect(page.getByText(/Relay protocol error/)).toBeVisible();await page.clock.runFor(30_000);
+  await expect(key(page)).toBeDisabled();expect(f.connections).toBe(1);expect(errors).toHaveLength(0);
+ });
+}

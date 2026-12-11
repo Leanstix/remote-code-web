@@ -8,7 +8,7 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
    const message=JSON.parse(String(raw));
    if(message.type==='auth') {socket.send(JSON.stringify({type:'ready'})); socket.send(JSON.stringify({type:'sources',sources:[source]}));}
    else if(message.type==='subscribe') {
-    socket.send(JSON.stringify({type:'subscribed'}));
+    socket.send(JSON.stringify({type:'subscribed',deviceId:source.deviceId,sourceId:source.id}));
     socket.send(JSON.stringify({type:'frame',sourceId:source.id,frameId:7,width:1000,height:760,
       jpeg:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP9sAAAAASUVORK5CYII='}));
    } else {received.push(message);socket.send(JSON.stringify({type:'result',requestId:message.requestId,ok:true}));}
