@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-const imageData='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP9sAAAAASUVORK5CYII=';
+const imageData='/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9PjsBCgsLDg0OHBAQHDsoIig7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O//AABEIAAEAAQMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APZqAP8A/9k=';
 const source={id:'window-a',deviceId:'office',deviceName:'Office',name:'Editor A',kind:'window',interactive:true};
 const alternate={...source,id:'window-b',name:'Editor B'};
 async function fixture(page:Page,readonly=false){
@@ -10,7 +10,7 @@ async function fixture(page:Page,readonly=false){
   socket=ws;count++;
   ws.onMessage(raw=>{
    const m=JSON.parse(String(raw));sent.push(m);
-   if(m.type==='auth'){ws.send(JSON.stringify({type:'ready'}));ws.send(JSON.stringify({type:'sources',sources}));}
+   if(m.type==='auth'){ws.send(JSON.stringify({type:'ready',protocolVersion:1}));ws.send(JSON.stringify({type:'sources',sources}));}
    if(m.type==='subscribe'&&autoSubscribe){ws.send(JSON.stringify({type:'subscribed',deviceId:m.deviceId,sourceId:m.sourceId}));ws.send(JSON.stringify(frame(m.sourceId)));}
   });
  });
@@ -75,8 +75,8 @@ test('WEB-REVOKE policy rejection requires sign-in without reconnect attempts',a
  await expect(page.getByText('Sign in again to reconnect')).toBeVisible();await page.clock.runFor(30_000);
  expect(f.connections).toBe(1);await expect(key(page)).toBeDisabled();
 });
-for(const malformed of ['{bad',JSON.stringify({type:'sources',sources:null})]){
- test(`WEB-PROTOCOL malformed data fails closed ${malformed}`,async({page})=>{
+for(const [index,malformed] of ['{bad','null','[]',JSON.stringify({type:'sources',sources:null}),JSON.stringify({type:'sources',sources:[null]}),JSON.stringify({type:'ready',protocolVersion:2}),JSON.stringify({type:'frame',sourceId:source.id,frameId:1,width:0,height:100,jpeg:imageData}),JSON.stringify({type:'screen',sourceId:source.id,text:{unsafe:true}}),JSON.stringify({type:'result',requestId:'r',ok:'yes'})].entries()){
+ test(`WEB-PROTOCOL malformed data fails closed case ${index+1}`,async({page})=>{
   await page.clock.install();const errors:Error[]=[];page.on('pageerror',error=>errors.push(error));const f=await fixture(page);
   f.raw(malformed);await expect(page.getByText(/Relay protocol error/)).toBeVisible();await page.clock.runFor(30_000);
   await expect(key(page)).toBeDisabled();expect(f.connections).toBe(1);expect(errors).toHaveLength(0);
