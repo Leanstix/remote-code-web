@@ -82,3 +82,25 @@ for(const [index,malformed] of ['{bad','null','[]',JSON.stringify({type:'sources
   await expect(key(page)).toBeDisabled();expect(f.connections).toBe(1);expect(errors).toHaveLength(0);
  });
 }
+
+
+test('WEB-TOUCH taps or clicks produce one normalized pointer and right-clicks remain explicit',async({page,isMobile})=>{
+ const f=await fixture(page);const image=page.getByRole('img',{name:'Shared application window'});const bounds=(await image.boundingBox())!;
+ if(isMobile)await page.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2);else await image.click();
+ await expect.poll(()=>f.sent.filter(m=>m.type==='pointer').length).toBe(1);const pointer=f.sent.at(-1);
+ expect(pointer).toMatchObject({type:'pointer',frameId:7,button:'left'});expect(pointer.x).toBeCloseTo(.5,1);expect(pointer.y).toBeCloseTo(.5,1);
+ f.send({type:'result',requestId:pointer.requestId,ok:true});await expect(key(page)).toBeEnabled();
+ await image.click({button:'right'});await expect.poll(()=>f.sent.at(-1)?.button).toBe('right');
+});
+
+test('WEB-FRAME a drag keeps its original image reference when newer frames arrive',async({page})=>{
+ const f=await fixture(page);const box=(await page.getByRole('img',{name:'Shared application window'}).boundingBox())!;
+ await page.mouse.move(box.x+30,box.y+30);await page.mouse.down();f.send(f.frame(source.id,9));
+ await page.mouse.move(box.x+100,box.y+100,{steps:5});await page.mouse.up();
+ await expect.poll(()=>f.sent.at(-1)?.type).toBe('drag');expect(f.sent.at(-1).frameId).toBe(7);
+});
+
+test('WEB-INVENTORY accepts aggregated source lists from several paired workstations',async({page})=>{
+ const f=await fixture(page);f.send({type:'sources',sources:Array.from({length:64},(_,i)=>({...source,id:`window-${i%32}`,deviceId:`device-${Math.floor(i/32)}`,name:`Editor ${i}`}))});
+ await expect(page.getByRole('button',{name:/Editor 63/})).toBeVisible();await expect(page.getByText(/Relay protocol error/)).toHaveCount(0);
+});
