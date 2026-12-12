@@ -35,7 +35,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
           <small>Paired workstation</small></div><button onClick={() => void revoke(device)}>Disconnect</button></div>)}
       </section><section className="card"><h2>Connect a workstation</h2>
         <p>Install Node.js 24 or newer. The agent installs its desktop capture runtime.</p>
-        <details><summary>Install the workstation agent</summary><pre><code>{`git clone -b feat/native-desktop-controls https://github.com/Leanstix/remote-code-agent.git
+        <details><summary>Install the workstation agent</summary><pre><code>{`git clone https://github.com/Leanstix/remote-code-agent.git
 cd remote-code-agent
 npm ci
 npm run build
@@ -44,8 +44,12 @@ npm link`}</code></pre></details>
         <form onSubmit={approve}><label>Code displayed on your workstation<input name="code" required
           autoComplete="off" maxLength={10} placeholder="Pairing code" /></label>
           <button className="primary" disabled={busy}>{busy ? 'Connecting…' : 'Approve workstation'} →</button></form>
+        <details><summary>Share a terminal session</summary><pre><code>{`remote-code panes
+remote-code share --pane %0 --interactive`}</code></pre>
+          <p>Use the exact pane ID from the list. The session must run inside tmux. Leave out --interactive to watch without typing.</p></details>
         <details><summary>Share an application window</summary><pre><code>{`remote-code windows
 remote-code share --window WINDOW_ID`}</code></pre>
+          <p>Run share again in another terminal to follow several sessions at once.</p>
           <p>Use the exact ID from the window list. Add --interactive to allow clicks, typing, scrolling, dragging, and keyboard shortcuts.</p>
           <p>Windows uses native controls. On macOS, allow Accessibility and Screen Recording. Linux X11 requires xdotool, xclip, and x11-utils. On Wayland, use portal:window and choose one application in the workstation system picker. Portal backend compatibility varies. Terminal sessions use the tmux adapter.</p></details>
       </section></div>

@@ -27,13 +27,15 @@ npm run build
 
 The development proxy forwards HTTP and WebSocket `/v1` requests to the backend. For production, serve `dist` behind HTTPS and proxy `/v1` to the server with WebSocket upgrades enabled. A separate API origin can be set with `VITE_API_URL` at build time and included in the server's `ALLOWED_ORIGINS`.
 
+The client detects dead connections within 30 seconds (for example after a phone changes networks), reconnects, and reopens the selected session. A message that fails or whose delivery is unknown returns to the composer and is never resent automatically.
+
 Account tokens stay in browser memory. Reloading requires signing in again. The Android setup link points to build instructions while a signed APK release is pending. Windows, macOS, and Linux X11 pass the agent native capture and input integration suite. Rich assistant question cards remain pending. A real existing Linux application was viewed, answered, and sent a typed follow-up through the web interface. Stale-image taps and window closure were also checked.
 
 ## Operational tests
 
 Run `npm run build && npm run test:e2e`. Playwright runs desktop and phone viewport checks for accounts, pairing, input controls, source isolation, malformed messages, and reconnect behavior. Install Chromium using `npx playwright install --with-deps chromium`; failure traces are retained.
 
-See the [shared test catalogue and pending device/desktop acceptance cases](https://github.com/Leanstix/remote-code-server/blob/feat/native-desktop-controls/docs/operational-integrity.md). CI runs on pull requests. Preserve individual micro commits.
+See the [shared test catalogue and pending device/desktop acceptance cases](https://github.com/Leanstix/remote-code-server/blob/main/docs/operational-integrity.md). CI runs on pull requests. Preserve individual micro commits.
 
 ## Related repositories
 
