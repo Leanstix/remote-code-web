@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRelay } from './useRelay';
 import { WindowView } from './WindowView';
 import { Shortcuts } from './Shortcuts';
@@ -7,6 +7,7 @@ export function Terminal({ token }: { token: string }) {
   const relay = useRelay(token);
   const [draft, setDraft] = useState('');
   const [enter, setEnter] = useState(true);
+  useEffect(() => { if (relay.undelivered) setDraft(current => current || relay.undelivered!.text); }, [relay.undelivered]);
   const windowSelected = relay.selected?.kind === 'window';
   function submit(event: FormEvent) {
     event.preventDefault();
