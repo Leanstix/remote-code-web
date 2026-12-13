@@ -99,3 +99,38 @@ for (const width of [320, 390, 700, 1000, 1280, 1920]) test(`LANDING nothing is 
   expect(cut).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('LANDING the phone shows only what the visitor shares', async ({ page }) => {
+  await page.goto('/#privacy');
+  const computer = page.getByRole('group', { name: 'Open on your computer' }), phone = page.locator('.picker-glass');
+  await expect(phone).toContainText('storefront'); await expect(phone).not.toContainText('Mail');
+  const mail = computer.getByRole('button', { name: /^Mail/ });
+  await expect(mail).toHaveAttribute('aria-pressed', 'false');
+  await mail.click(); await expect(mail).toHaveAttribute('aria-pressed', 'true'); await expect(phone).toContainText('Mail');
+  for (const name of [/^Mail/, /^storefront/, /^api server/]) await computer.getByRole('button', { name }).click();
+  await expect(phone).toHaveText('Nothing is shared, so there is nothing to see.');
+});
+
+test('LANDING the header makes room while reading down and comes back on the way up', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/');
+  const header = page.locator('.head'), go = (by: number) => page.evaluate(by => scrollBy({ top: by, behavior: 'instant' }), by);
+  await page.locator('#open-source').evaluate(element => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' })); await go(150);
+  await expect(header).not.toBeInViewport(); await go(-60); await expect(header).toBeInViewport();
+  if (!isMobile) await expect(header.getByRole('link', { name: 'Open source' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('LANDING the set-up preview follows the steps, in both directions and after a jump', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 }); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/');
+  const at = (step: number) => page.locator(`#step-${step}`).evaluate(element => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+  for (const step of [5, 2, 4, 1, 3]) { await at(step); await expect(page.locator('.rig')).toHaveAttribute('data-step', String(step - 1)); await expect(page.locator('.setup-nav [aria-current=step]')).toHaveAttribute('href', `#step-${step}`); }
+});
+
+test('LANDING fits every width and has its pictures', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/');
+  for (const width of [320, 390, 600, 820, 1000, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBeLessThanOrEqual(width);
+  }
+  for (const picture of ['scene/desk.webp', 'scene/desk-night.webp', 'scene/bus.webp', 'scene/cafe.webp', 'scene/sea.webp', 'scene/evening.webp', 'scene/developer.webp', 'share.jpg'])
+    expect((await page.request.get(`/${picture}`)).headers()['content-type'], picture).toMatch(/^image\//);
+});
