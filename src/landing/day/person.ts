@@ -88,7 +88,7 @@ function face({ skin, hair, style }: Look) {
   shape.ball(.138, skin, 0, .075, 0, [1, 1.16, .93], fine ? 20 : 10).ball(.1, skin, .03, .012, 0, [1, .82, .9], fine ? 14 : 8);
   for (const side of [-1, 1]) shape.ball(.028, skin, -.005, .065, side * .128, [.7, 1.1, .5], 8).ball(.0155, '#1B1420', .128, .085, side * .046, [.6, 1.25, 1], fine ? 10 : 6)
     .ball(.005, '#ffffff', .1375, .092, side * .046 + .004, [1, 1, 1], 6).put(tube(.0058, .03), hair, .13, .123, side * .047, [Math.PI / 2 + side * .14, 0, 0]);
-  shape.ball(.02, shade, .139, .058, 0, [1, .9, .85], 8).put(new THREE.TorusGeometry(.028, .0055, 5, 12, Math.PI * .7), '#7A2F2E', .121, .032, 0, [0, Math.PI / 2, Math.PI * 1.15]);
+  shape.ball(.02, shade, .139, .058, 0, [1, .9, .85], 8).put(new THREE.TorusGeometry(.031, .0052, 5, 14, Math.PI * .64), '#5E1F22', .1275, .036, 0, [0, Math.PI / 2, Math.PI * 1.18]);
   const cap = new THREE.SphereGeometry(.15, fine ? 20 : 10, fine ? 10 : 5, 0, Math.PI * 2, 0, Math.PI * .5);
   if (style === 'afro') shape.ball(.2, hair, -.045, .15, 0, [1, .95, 1.06], fine ? 18 : 10);
   else shape.put(cap, hair, -.012, .098, 0, [0, 0, .3], [1.02, 1.08, .97]).ball(.135, hair, -.036, .075, 0, [.95, 1, .95], fine ? 16 : 8);

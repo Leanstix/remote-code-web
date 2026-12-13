@@ -88,11 +88,11 @@ const screenOf = (done: boolean) => drawn(688, 400, pen => {
 export type Heads = { hero: [number, number]; friend: [number, number] };
 export type Film = { aim(moment: number): void; jump(moment: number): void; shift(x: number, y: number): void; play(on: boolean): void; resize(): void; dispose(): void; still(moment: number): void; level(next?: number): number };
 
-export async function makeFilm(canvas: HTMLCanvasElement, onFrame: (moment: number, heads: Heads) => void): Promise<Film> {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export async function makeFilm(canvas: HTMLCanvasElement, onFrame: (moment: number, heads: Heads) => void, sharp = 0): Promise<Film> {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: sharp > 0, powerPreference: 'high-performance' });
   const small = Math.min(innerWidth, innerHeight) < 600;
   // Each step asks less of the graphics: fewer pixels, then shadows drawn every other frame, then smaller ones, then none.
-  const fullest = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75), levels = [[fullest, 1, 2048], [Math.min(fullest, 1.25), 1, 2048], [Math.min(fullest, 1), 2, 2048], [.8, 2, 1024], [.66, 2, 1024], [.55, 3, 1024], [.5, 0, 1024]];
+  const fullest = sharp || Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75), levels = [[fullest, 1, 2048], [Math.min(fullest, 1.25), 1, 2048], [Math.min(fullest, 1), 2, 2048], [.8, 2, 1024], [.66, 2, 1024], [.55, 3, 1024], [.5, 0, 1024]];
   let level = small ? 1 : 0, ratio = levels[level][0], drawnFrames = 0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 900), fog = new THREE.Fog('#ffffff', 60, 320); scene.fog = fog;
@@ -199,7 +199,7 @@ export async function makeFilm(canvas: HTMLCanvasElement, onFrame: (moment: numb
 
     // Things that never stop moving
     town.turning.rotation.z = time * .12; for (const cabin of town.cabins) cabin.rotation.z = -time * .12;
-    sea.clouds.forEach((cloud, index) => { const radius = Math.hypot(cloud.position.x, cloud.position.z), turn = index * 2.4 + time * .006; cloud.position.x = Math.sin(turn) * radius; cloud.position.z = Math.cos(turn) * radius; });
+    sea.clouds.forEach((cloud, index) => { const radius = Math.hypot(cloud.position.x, cloud.position.z), turn = index * 2.4 + time * .006; cloud.position.x = Math.sin(turn) * radius; cloud.position.z = Math.cos(turn) * radius; cloud.scale.setScalar(Math.max(.001, 1 - rise(m, 62, 72))); });
     sea.boats.forEach((boat, index) => { boat.rotation.z = Math.sin(time * .8 + index) * .05; boat.position.y = -.9 + Math.sin(time * .6 + index * 2) * .08; });
     if (levels[level][1] && drawnFrames++ % levels[level][1] === 0) sun.shadow.needsUpdate = true;
     renderer.render(scene, camera);
@@ -235,7 +235,7 @@ export async function makeFilm(canvas: HTMLCanvasElement, onFrame: (moment: numb
     moment = before; live = 0;
   }
   function resize() { width = canvas.clientWidth || 1; height = canvas.clientHeight || 1; renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); }
-  resize(); await renderer.compileAsync(scene, camera); await rehearse();
+  resize(); await renderer.compileAsync(scene, camera); if (!sharp) await rehearse();
   return {
     aim(next) { aim = next; }, jump(next) { aim = moment = next; }, shift(x, y) { wantX = x; wantY = y; }, resize,
     play(on) { if (on === playing) return; playing = on; cancelAnimationFrame(frame); if (on) { last = performance.now(); slow = counted = 0; frame = requestAnimationFrame(tick); } },

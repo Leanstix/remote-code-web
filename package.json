@@ -8,7 +8,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "pictures": "node tools/pictures/render.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
