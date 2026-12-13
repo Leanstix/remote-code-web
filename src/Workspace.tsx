@@ -20,6 +20,7 @@ export function Workspace({ token, account, home }: Props) {
   const output = useRef<HTMLPreElement>(null);
   const following = useRef(true);
   const windowSelected = selected?.kind === 'window';
+  const chatSelected = selected?.kind === 'chat';
   const connected = relay.status === 'Connected';
   useEffect(() => { if (relay.undelivered) setDraft(current => current || relay.undelivered!.text); }, [relay.undelivered]);
   useEffect(() => { following.current = true; setTyping(false); }, [selected?.id, selected?.deviceId]);
@@ -31,7 +32,7 @@ export function Workspace({ token, account, home }: Props) {
     if (draft && relay.input(draft, windowSelected ? enter : true)) setDraft('');
   }
   function press(event: KeyboardEvent) {
-    if (!interactive || event.nativeEvent.isComposing || (event.target as HTMLElement).closest('button')) return;
+    if (chatSelected || !interactive || event.nativeEvent.isComposing || (event.target as HTMLElement).closest('button')) return;
     if (event.shiftKey && event.key === 'Escape') { (event.target as HTMLElement).blur(); return; }
     const typed = readKey(event.nativeEvent);
     if (!typed) return;
@@ -40,7 +41,7 @@ export function Workspace({ token, account, home }: Props) {
     event.preventDefault();
     if ('text' in typed) relay.type(typed.text); else relay.pressKey(typed.key, typed.modifiers, event.repeat);
   }
-  const capture = interactive ? { tabIndex: 0, onKeyDown: press, onFocus: () => setTyping(true), onBlur: () => setTyping(false) } : { tabIndex: 0 };
+  const capture = interactive && !chatSelected ? { tabIndex: 0, onKeyDown: press, onFocus: () => setTyping(true), onBlur: () => setTyping(false) } : { tabIndex: 0 };
 
   return <div className={selected ? 'app viewing' : 'app'}>
     <aside className="sidebar">
@@ -52,7 +53,7 @@ export function Workspace({ token, account, home }: Props) {
           className={selected?.id === source.id && selected.deviceId === source.deviceId ? 'source active' : 'source'}
           onClick={() => relay.select(source)}>
           <strong>{source.name}</strong>
-          <small>{source.deviceName} · {source.kind === 'window' ? 'Window' : 'Terminal'}{source.interactive ? '' : ' · View only'}</small>
+          <small>{source.deviceName} · {source.kind === 'window' ? 'Window' : source.kind === 'chat' ? 'AI session' : 'Terminal'}{source.interactive ? '' : ' · View only'}</small>
         </button>)}
         {relay.sources.length === 0 && <div className="empty"><h3>Nothing shared yet</h3>
           <p>Share a terminal or window from your computer and it appears here.</p></div>}
@@ -68,7 +69,7 @@ export function Workspace({ token, account, home }: Props) {
         {interactive && selected.keepUnlocked !== undefined && <button type="button" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
           title="Stop the computer locking itself while this window is shared. Anyone at it can use it." onClick={() => relay.keepUnlocked(!selected.keepUnlocked)}>
           {selected.keepUnlocked ? '🔓' : '🔒'}<span className="mouse-only"> Keep unlocked</span></button>}
-        {interactive && <button type="button" aria-pressed={keys} onClick={() => setKeys(value => !value)}>Keys</button>}
+        {interactive && !chatSelected && <button type="button" aria-pressed={keys} onClick={() => setKeys(value => !value)}>Keys</button>}
         {document.fullscreenEnabled && <button type="button" className="mouse-only" onClick={() => void (document.fullscreenElement
           ? document.exitFullscreen() : stage.current?.requestFullscreen())}>Full screen</button>}
       </header>
@@ -82,16 +83,16 @@ export function Workspace({ token, account, home }: Props) {
             const element = event.currentTarget;
             following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
           }}>{relay.text || 'Waiting for terminal output…'}</pre>}
-        {typing && !windowSelected && <span className="typing-hint">Typing goes straight to the terminal</span>}
+        {typing && !windowSelected && !chatSelected && <span className="typing-hint">Typing goes straight to the terminal</span>}
         {windowSelected && <Feedback text={relay.notice} failed={relay.failed} pending={false} inWindow />}
       </div>
       {!windowSelected && <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />}
-      {interactive && keys && <Shortcuts enabled terminal={!windowSelected} onKey={relay.pressKey} />}
+      {interactive && !chatSelected && keys && <Shortcuts enabled terminal={!windowSelected} onKey={relay.pressKey} />}
       {relay.ready && !interactive ? <p className="view-only">View only. Share it again with --interactive to type and click.</p>
         : <form className="composer" onSubmit={submit}>
           <textarea rows={1} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={8000}
-            aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
-            placeholder={windowSelected ? 'Type into the window…' : 'Write a message…'}
+            aria-label={chatSelected ? 'Message to AI session' : windowSelected ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
+            placeholder={chatSelected ? 'Send a follow-up, /new or /stop…' : windowSelected ? 'Type into the window…' : 'Write a message…'}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
               // Phone keyboards have no Shift+Enter, so there Enter starts a new line.
