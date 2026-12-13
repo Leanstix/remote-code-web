@@ -236,6 +236,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .feedback { flex: none; font-size: 13px; line-height: 1.4; color: #a7b7ae; }
 .feedback span { display: block; padding: 8px 16px 0; }
 .feedback .brief { animation: brief 2.5s forwards; }
+.feedback .long { animation-duration: 8s; }
 .feedback .slow { animation: late 0.6s step-end; }
 .feedback.failed { background: #3a241d; color: #ffcdbf; }
 .feedback.failed span { padding: 10px 16px; }

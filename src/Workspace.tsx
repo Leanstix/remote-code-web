@@ -62,8 +62,11 @@ export function Workspace({ token, account, home }: Props) {
       <header className="session-bar">
         <button type="button" className="back" aria-label="Back to shared list" onClick={relay.clear}>‹</button>
         <div className="session-name"><h1>{selected.name}</h1>
-          <small>{selected.deviceName}{' · '}{!relay.ready ? connected ? 'Opening…' : relay.status : interactive ? 'Live' : 'Live · View only'}</small></div>
+          <small>{selected.deviceName}{' · '}{!relay.ready ? connected ? 'Opening…' : relay.status : interactive ? selected.keepUnlocked ? 'Live · Stays unlocked' : 'Live' : 'Live · View only'}</small></div>
         {!touchScreen() && <div className="view-tools" ref={setToolbar} />}
+        {interactive && selected.keepUnlocked !== undefined && <button type="button" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
+          title="Stop the computer locking itself while this window is shared. Anyone at it can use it." onClick={() => relay.keepUnlocked(!selected.keepUnlocked)}>
+          {selected.keepUnlocked ? '🔓' : '🔒'}<span className="mouse-only"> Keep unlocked</span></button>}
         {interactive && <button type="button" aria-pressed={keys} onClick={() => setKeys(value => !value)}>Keys</button>}
         {document.fullscreenEnabled && <button type="button" className="mouse-only" onClick={() => void (document.fullscreenElement
           ? document.exitFullscreen() : stage.current?.requestFullscreen())}>Full screen</button>}
@@ -105,6 +108,6 @@ export function Workspace({ token, account, home }: Props) {
 
 function Feedback({ text, failed, pending }: { text: string; failed: boolean; pending: boolean }) {
   return <div className={failed ? 'feedback failed' : 'feedback'} role="status">
-    {text ? <span key={text} className={failed ? '' : 'brief'}>{text}</span> : pending ? <span className="slow">Sending…</span> : null}
+    {text ? <span key={text} className={failed ? '' : text.length > 40 ? 'brief long' : 'brief'}>{text}</span> : pending ? <span className="slow">Sending…</span> : null}
   </div>;
 }

@@ -4,7 +4,7 @@ import { FIT, MAX_SCALE, pictureSize, settle, toPicture, zoomAt } from '../src/v
 
 // A 16 by 9 grey JPEG, so the picture has the proportions of a real screen.
 const picture = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////2wBDAVVaWnhpeOuCguv/////////////////////////////////////////////////////////////////////////wAARCAAJABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCrRRRQB//Z';
-const sources = [{ id: 'window', deviceId: 'office', deviceName: 'Office', name: 'Editor', kind: 'window', interactive: true },
+const sources = [{ id: 'window', deviceId: 'office', deviceName: 'Office', name: 'Editor', kind: 'window', interactive: true, keepUnlocked: false },
   { id: 'pane', deviceId: 'office', deviceName: 'Office', name: 'Claude', kind: 'terminal', interactive: true }];
 async function fixture(page: Page, name: 'Editor' | 'Claude' = 'Editor', output = 'Proceed?', inputInterval: number | null = 0) {
   let socket: any;
@@ -141,6 +141,33 @@ test('TERMINAL-FOLLOW newest output stays in view until the reader scrolls up', 
   expect(await output.evaluate(element => element.scrollTop)).toBe(0);
 });
 
+test('UNLOCKED the switch asks the computer, shows its answer and can be undone', async ({ page }) => {
+  const f = await fixture(page); f.state.answer = false;
+  const toggle = page.getByRole('button', { name: 'Keep computer unlocked' });
+  const answer = async (on: boolean) => {
+    await expect.poll(() => f.sent.at(-1)).toMatchObject({ type: 'keepUnlocked', on });
+    await expect(toggle, 'shown only once the computer agreed').toHaveAttribute('aria-pressed', String(!on));
+    f.send({ type: 'sources', sources: [{ ...sources[0], keepUnlocked: on }, sources[1]] }); f.settle();
+    await expect(toggle).toHaveAttribute('aria-pressed', String(on));
+  };
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click(); await answer(true);
+  await expect(page.getByText(/Anyone at it can use it/)).toBeVisible(); await expect(page.getByText('Live · Stays unlocked')).toBeVisible();
+  await toggle.click(); await answer(false);
+  await expect(page.getByText('Your computer can lock itself again.')).toBeVisible();
+  await toggle.click(); await expect.poll(() => f.sent.length).toBe(3);
+  f.settle(false, 'Your computer is already locked. Unlock it there first.');
+  await expect(page.getByText(/already locked/)).toBeVisible(); await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('UNLOCKED is offered only where the computer supports it', async ({ page }) => {
+  const f = await fixture(page);
+  const toggle = page.getByRole('button', { name: 'Keep computer unlocked' });
+  await expect(toggle).toBeVisible();
+  f.send({ type: 'sources', sources: [{ ...sources[0], keepUnlocked: undefined }, sources[1]] }); await expect(toggle).toHaveCount(0);
+  f.send({ type: 'sources', sources: [{ ...sources[0], interactive: false, keepUnlocked: true }, sources[1]] }); await expect(toggle).toHaveCount(0);
+});
+
 for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['portrait', { width: 390, height: 780 }], ['landscape', { width: 780, height: 360 }]] as const) {
   test(`LAYOUT ${name} shows the whole window and every control without page scrolling`, async ({ page, isMobile }) => {
     await page.setViewportSize(viewport);
@@ -153,7 +180,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['por
     const tools = (await page.getByRole('group', { name: 'View' }).boundingBox())!;
     const overlap = tools.x < shown.x + shown.width && tools.x + tools.width > shown.x && tools.y < shown.y + shown.height && tools.y + tools.height > shown.y;
     if (!isMobile || name !== 'desktop') expect(overlap, 'view buttons must not cover the window').toBe(false);
-    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send ↵' }), page.getByRole('button', { name: 'Keys', exact: true })]) await expect(control).toBeInViewport({ ratio: 1 });
+    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send ↵' }), page.getByRole('button', { name: 'Keys', exact: true }), page.getByRole('button', { name: 'Keep computer unlocked' })]) await expect(control).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight].every(value => value <= 0))).toBe(true);
   });
 }

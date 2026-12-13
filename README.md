@@ -62,6 +62,8 @@ The shared window fills the screen. Click it and type: keys go straight to the a
 
 The message box sends a whole message at once. With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter starts a new line and the button sends. Terminals accept direct typing too: click the output and type.
 
+The lock button keeps the computer from locking itself while the window is shared, which would otherwise end input. It is off until you press it, because anyone at the computer can use it in the meantime. It appears when the agent and server support it.
+
 Input is delivered in order. If the application refuses a click, the typing meant for it is dropped and the reason is shown, so it cannot land somewhere else. Clicks on an outdated or resized picture are refused.
 
 ```sh

@@ -82,7 +82,7 @@ test('WEB-REVOKE policy rejection requires sign-in without reconnect attempts',a
  await expect(status(page, 'Sign in again to reconnect')).toBeVisible();await page.clock.runFor(30_000);
  expect(f.connections).toBe(1);await expect(key(page)).toHaveCount(0);
 });
-for(const [index,malformed] of ['{bad','null','[]',JSON.stringify({type:'sources',sources:null}),JSON.stringify({type:'sources',sources:[null]}),JSON.stringify({type:'ready',protocolVersion:2}),JSON.stringify({type:'ready',protocolVersion:1,inputInterval:60_000}),JSON.stringify({type:'frame',sourceId:source.id,frameId:1,width:0,height:100,jpeg:imageData}),JSON.stringify({type:'screen',sourceId:source.id,text:{unsafe:true}}),JSON.stringify({type:'result',requestId:'r',ok:'yes'})].entries()){
+for(const [index,malformed] of ['{bad','null','[]',JSON.stringify({type:'sources',sources:null}),JSON.stringify({type:'sources',sources:[null]}),JSON.stringify({type:'sources',sources:[{...source,keepUnlocked:'yes'}]}),JSON.stringify({type:'ready',protocolVersion:2}),JSON.stringify({type:'ready',protocolVersion:1,inputInterval:60_000}),JSON.stringify({type:'frame',sourceId:source.id,frameId:1,width:0,height:100,jpeg:imageData}),JSON.stringify({type:'screen',sourceId:source.id,text:{unsafe:true}}),JSON.stringify({type:'result',requestId:'r',ok:'yes'})].entries()){
  test(`WEB-PROTOCOL malformed data fails closed case ${index+1}`,async({page})=>{
   await page.clock.install();const errors:Error[]=[];page.on('pageerror',error=>errors.push(error));const f=await fixture(page);
   f.raw(malformed);await expect(status(page, /Relay protocol error/)).toBeVisible();await page.clock.runFor(30_000);

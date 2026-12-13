@@ -5,12 +5,15 @@ import { apiOrigin } from './api';
 export type WindowFrame = { sourceId: string; frameId: number; width: number; height: number; jpeg: string };
 
 export type SharedSource = { id: string; deviceId: string; deviceName: string; name: string;
-  kind: 'terminal' | 'window'; interactive: boolean };
+  kind: 'terminal' | 'window'; interactive: boolean;
+  // Absent when the computer does not offer to stay unlocked.
+  keepUnlocked?: boolean };
 
 // Keeps typing, clicks and scrolling in order while the previous action is still being delivered.
 type Live = { type: 'input'; text: string; enter: false } | { type: 'key'; key: string; modifiers: string[] }
   | { type: 'pointer'; frameId: number; x: number; y: number; button: 'left' | 'right' }
-  | { type: 'scroll'; frameId: number; x: number; y: number; deltaX: number; deltaY: number };
+  | { type: 'scroll'; frameId: number; x: number; y: number; deltaX: number; deltaY: number }
+  | { type: 'keepUnlocked'; on: boolean };
 
 export function useRelay(token: string) {
   const [sources, setSources] = useState<SharedSource[]>([]);
@@ -31,6 +34,7 @@ export function useRelay(token: string) {
   const [undelivered, setUndelivered] = useState<{ text: string } | null>(null);
   const inFlightText = useRef<string | null>(null);
   const queue = useRef<Live[]>([]);
+  const done = useRef('');
   // The relay disconnects peers that send too often, so fast typing is joined instead.
   const pace = useRef<{ interval: number; last: number; timer?: ReturnType<typeof setTimeout> }>({ interval: 200, last: 0 });
   function returnText() { if (inFlightText.current !== null) setUndelivered({ text: inFlightText.current }); }
@@ -93,7 +97,7 @@ export function useRelay(token: string) {
           if (!message.ok) returnText();
           const typed = inFlightText.current !== null;
           inFlight.current = null; inFlightText.current = null; setPending(false);
-          if (message.ok) setNotice(typed ? 'Sent.' : '');
+          if (message.ok) setNotice(typed ? 'Sent.' : done.current);
           else {
             // Later keystrokes were aimed at the same place, so they must not land somewhere else.
             queue.current = [];
@@ -124,6 +128,8 @@ export function useRelay(token: string) {
   function deliver(payload: object) {
     if (!subscribed.current || !selection.current?.interactive || inFlight.current !== null || socket.current?.readyState !== WebSocket.OPEN) return false;
     const requestId = crypto.randomUUID(); inFlight.current = requestId;
+    const { type, on } = payload as { type: string; on?: boolean };
+    done.current = type !== 'keepUnlocked' ? '' : on ? 'Your computer stays unlocked while this window is shared. Anyone at it can use it.' : 'Your computer can lock itself again.';
     setPending(true);
     socket.current.send(JSON.stringify({ ...payload, requestId }));
     return true;
@@ -154,6 +160,7 @@ export function useRelay(token: string) {
   };
   const type = (text: string) => live({ type: 'input', text, enter: false });
   const pressKey = (key: string, modifiers: string[] = [], repeated = false) => live({ type: 'key', key, modifiers }, repeated);
+  const keepUnlocked = (on: boolean) => live({ type: 'keepUnlocked', on });
   const pointer = (x: number, y: number, button: 'left' | 'right' = 'left') => {
     if (!frame || selected?.kind !== 'window') return false;
     if (![x, y].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) return false;
@@ -169,5 +176,5 @@ export function useRelay(token: string) {
   };
   function clear() { resetDelivery(); selection.current = null; setSelected(null); setText(''); setFrame(null); setNotice(''); }
   const interactive = ready && !!selected?.interactive;
-  return { scroll, drag, frame, pointer, pressKey, type, clear, sources, selected, interactive, text, status, ready, pending, notice, failed, select, input, undelivered };
+  return { keepUnlocked, scroll, drag, frame, pointer, pressKey, type, clear, sources, selected, interactive, text, status, ready, pending, notice, failed, select, input, undelivered };
 }
