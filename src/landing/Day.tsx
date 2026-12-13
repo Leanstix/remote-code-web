@@ -94,7 +94,7 @@ const Bus = () => <g transform="translate(-230 0)">
   <g opacity=".75"><path d="M52 444c0-24 10-36 27-36s28 12 28 36z" fill="#5B6088" /><circle cx="79" cy="392" r="16" fill="#D9A07C" /></g>
   <rect x="448" y="500" width="16" height="18" rx="5" fill="#FFE9A8" />
   {[96, 388].map(x => <g key={x} transform={`translate(${x} 548)`}><circle r="31" fill="#14162B" /><g className="wheel"><circle r="14" fill="#C9CCE4" /><path d="M0-14V14M-14 0H14" stroke="#14162B" strokeWidth="4" /></g></g>)}
-  <g className="bubble" transform="translate(206 148)"><path d="M0 20A20 20 0 0120 0h236a20 20 0 0120 20v118a20 20 0 01-20 20H52l-38 40 4-40A20 20 0 010 138z" fill="var(--bubble)" /><text x="22" y="38" fontSize="18" fontWeight="600" fill="var(--ink)">Which products first?</text>
+  <g className="bubble" transform="translate(122 148)"><path d="M0 20A20 20 0 0120 0h236a20 20 0 0120 20v118a20 20 0 01-20 20H136l-38 40 4-40H20A20 20 0 010 138z" fill="var(--bubble)" /><text x="22" y="38" fontSize="18" fontWeight="600" fill="var(--ink)">Which products first?</text>
     <rect x="20" y="54" width="236" height="38" rx="9" fill="#2B3FE0" /><text x="38" y="79" fontSize="16" fontWeight="500" fill="#fff">Items in stock</text><path d="M220 73l7 7 12-13" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
     <rect x="20" y="101" width="236" height="38" rx="9" fill="none" stroke="var(--line)" strokeWidth="2" /><text x="38" y="126" fontSize="16" fontWeight="500" fill="var(--ink)">Best sellers</text></g>
 </g>;
