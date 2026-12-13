@@ -25,7 +25,7 @@ Open `http://localhost:5173` and create an account. The app then shows how to co
 
 ## Change the links and the developer details
 
-[src/links.ts](src/links.ts) holds everything that is likely to change: the repository links, the downloads, and the section about the developer with its social links. The downloads point to GitHub for now. When the extension is in the Marketplace or an APK is released, set `published: true` there and change the URL. The developer details are placeholders.
+[src/links.ts](src/links.ts) holds everything that is likely to change: the repository links, the downloads, and the section about the developer with its social links. The downloads point to GitHub for now. When the extension is in the Marketplace or an APK is released, set `published: true` there and change the URL. The developer profile is defined there, and its portfolio portrait is served locally from `public/developer/olamilekan.webp`.
 
 ## Put it online
 

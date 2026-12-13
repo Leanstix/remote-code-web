@@ -134,3 +134,16 @@ test('LANDING fits every width and has its pictures', async ({ page }) => {
   for (const picture of ['scene/desk.webp', 'scene/desk-night.webp', 'scene/bus.webp', 'scene/cafe.webp', 'scene/sea.webp', 'scene/evening.webp', 'scene/developer.webp', 'share.jpg'])
     expect((await page.request.get(`/${picture}`)).headers()['content-type'], picture).toMatch(/^image\//);
 });
+
+
+test('LANDING shows the real developer profile and portrait', async ({ page }) => {
+  await page.goto('/#developer');
+  const maker = page.locator('#developer');
+  await expect(maker).toContainText('Aleshinloye Olamilekan Oluwatosin');
+  await expect(maker).toContainText('5+ years of experience');
+  await expect(maker.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/Leanstix');
+  await expect(maker.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', 'https://leanstix.github.io/AleshinloyeOlamilekan.github.io/');
+  const portrait = maker.getByRole('img', { name: 'Professional portrait of Aleshinloye Olamilekan Oluwatosin' });
+  await portrait.scrollIntoViewIfNeeded();
+  await expect.poll(() => portrait.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+});

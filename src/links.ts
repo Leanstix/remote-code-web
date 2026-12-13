@@ -16,21 +16,26 @@ export const downloads = {
   android: { published: false, url: `${github}/remote-code-android` },
 };
 
-// Placeholder details. Replace them before the site goes live.
+// Public professional profile and portrait used on the landing page.
 export const developer = {
-  name: 'Your Name',
-  role: 'Software developer',
-  place: 'Your City',
+  name: 'Aleshinloye Olamilekan Oluwatosin',
+  role: 'Full Stack Software Engineer · Creator of Remote Code',
+  place: 'Ibadan, Nigeria',
+  portrait: '/developer/olamilekan.webp',
   about: [
-    'I build tools that take small annoyances out of a working day. Most of them start as something I needed myself.',
-    'Remote Code is the one I use most. I write the agent, the relay, the website and the apps, and I answer the issues on GitHub.',
+    'I am a full stack software engineer with 5+ years of experience building developer tools, production web and mobile applications, and reliable backend systems. My work spans Python, TypeScript, real-time communication, payment integrations, API security and cloud infrastructure.',
+    'I work with Kenkeputa Ventures and Xeta Digital, and I am a technical co-founder of Zuimi, a digital film distribution platform for African cinema. I study Computer Science at the University of Ibadan and completed the ALX Software Engineering programme. I also won the 2026 HealthTrace Hackathon with Lafiya.',
+    'I created Remote Code because I wanted to keep working with my coding assistants without being tied to my desk. I am building it in the open across the workstation agent, relay server, web application, Android app and VS Code extension.',
+    'I also publish open-source developer tooling, including pytest-authz-matrix, which helps Python developers turn authorization policies into executable tests.',
   ],
-  works: ['Developer tools', 'Web and mobile apps', 'Desktop integration'],
+  works: ['Python · Django · FastAPI', 'TypeScript · React · Next.js', 'React Native · Node.js', 'WebSockets · PostgreSQL · Redis', 'Docker · AWS · CI/CD', 'Open source · AI agent workflows'],
   links: [
     { name: 'GitHub', url: github },
-    { name: 'LinkedIn', url: 'https://www.linkedin.com/in/your-handle' },
-    { name: 'Instagram', url: 'https://www.instagram.com/your-handle' },
-    { name: 'Twitter', url: 'https://x.com/your-handle' },
+    { name: 'Portfolio', url: 'https://leanstix.github.io/AleshinloyeOlamilekan.github.io/' },
+    { name: 'LinkedIn', url: 'https://www.linkedin.com/in/aleshinloye-olamilekan-765855218' },
+    { name: 'Instagram', url: 'https://www.instagram.com/leanstixx2024/' },
+    { name: 'X', url: 'https://x.com/Aleshinloy7974' },
+    { name: 'Email', url: 'mailto:leanstixx@gmail.com' },
   ],
 };
 
