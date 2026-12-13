@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { showKeys, status } from './support';
 
 const source = { id: 'pane', deviceId: 'office', deviceName: 'Office', name: 'Assistant', kind: 'terminal', interactive: true };
 async function fixture(page: Page, options: { heartbeat?: boolean; ready?: boolean } = {}) {
@@ -30,21 +31,22 @@ test('WEB-HEARTBEAT answered pings keep one live connection', async ({ page }) =
   await expect(page.getByText('Screen 1')).toBeVisible();
   for (let count = 1; count <= 4; count++) { await page.clock.runFor(15_000); await expect.poll(() => pings(state)).toBe(count); }
   expect(state.connections).toBe(1);
-  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(page.getByText('Office · Live')).toBeVisible();
 });
 
 test('WEB-DEADLINK a silent connection clears stale output, reconnects and resubscribes without replaying input', async ({ page }) => {
   const state = await fixture(page, { heartbeat: true });
   await page.getByRole('button', { name: /Assistant/ }).click();
   await expect(page.getByText('Screen 1')).toBeVisible();
+  await showKeys(page);
   state.answer = false;
   await page.getByRole('button', { name: 'Enter', exact: true }).click();
   await page.clock.runFor(15_000);
   await expect.poll(() => pings(state)).toBe(1);
   await page.clock.runFor(15_000);
-  await expect(page.getByText(/Disconnected · reconnecting/)).toBeVisible();
+  await expect(status(page, /Disconnected · reconnecting/)).toBeVisible();
   await expect(page.getByText('Screen 1')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Enter', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Enter', exact: true })).toHaveCount(0);
   state.answer = true;
   await page.clock.runFor(3000);
   await expect(page.getByText('Screen 2')).toBeVisible();
@@ -66,7 +68,7 @@ test('WEB-HANDSHAKE a relay that never becomes ready is retried', async ({ page 
   const state = await fixture(page, { ready: false });
   await expect.poll(() => state.sent.length).toBe(1);
   await page.clock.runFor(20_000);
-  await expect(page.getByText(/Disconnected · reconnecting/)).toBeVisible();
+  await expect(status(page, /Disconnected · reconnecting/)).toBeVisible();
   state.ready = true;
   await page.clock.runFor(3000);
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();

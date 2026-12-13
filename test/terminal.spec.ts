@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { showKeys } from './support';
 
 const pane = (id: string, name: string, extra = {}) => ({ id, deviceId: 'office', deviceName: 'Office', name, kind: 'terminal', interactive: true, ...extra });
 async function fixture(page: Page, sources: object[] = [pane('one', 'Claude: refactor'), pane('two', 'Codex: tests')]) {
@@ -22,12 +23,17 @@ async function fixture(page: Page, sources: object[] = [pane('one', 'Claude: ref
   return { sent, send, state, inputs: () => sent.filter(message => message.type === 'input'), close: (code: number) => socket.close({ code }) };
 }
 const composer = (page: Page) => page.getByRole('textbox', { name: 'Message to terminal' });
+const open = async (page: Page, name: RegExp) => {
+  const back = page.getByRole('button', { name: 'Back to shared list' });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole('button', { name }).click();
+};
 const sendButton = (page: Page) => page.getByRole('button', { name: 'Send ↵', exact: true });
 
 test('TERMINAL-SESSIONS several sessions from one workstation are separate choices', async ({ page }) => {
   const f = await fixture(page);
   for (const [name, id] of [['Claude: refactor', 'one'], ['Codex: tests', 'two']]) {
-    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await open(page, new RegExp(name));
     await expect(page.getByLabel('Terminal output')).toHaveText(`output of ${id}`);
   }
   f.send({ type: 'screen', sourceId: 'one', text: 'background session' });
@@ -40,7 +46,7 @@ test('TERMINAL-SEND a multiline follow-up is sent once with Enter and clears the
   await page.getByRole('button', { name: /Claude/ }).click();
   await composer(page).fill('first\nsecond ✓');
   await composer(page).press('Control+Enter');
-  await expect(page.getByText('Input delivered to the terminal.')).toBeVisible();
+  await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
   await expect(composer(page)).toHaveValue('');
   expect(f.inputs()).toHaveLength(1);
   expect(f.inputs()[0]).toMatchObject({ text: 'first\nsecond ✓', enter: true });
@@ -98,7 +104,7 @@ test('TERMINAL-SWITCH undelivered text is not carried into another session', asy
   await composer(page).fill('only for Claude');
   await sendButton(page).click();
   await expect.poll(() => f.inputs().length).toBe(1);
-  await page.getByRole('button', { name: /Codex/ }).click();
+  await open(page, /Codex/);
   f.send({ type: 'result', requestId: f.inputs()[0].requestId, ok: false, error: 'Late failure' });
   await expect(page.getByLabel('Terminal output')).toHaveText('output of two');
   await expect(composer(page)).toHaveValue('');
@@ -107,6 +113,7 @@ test('TERMINAL-SWITCH undelivered text is not carried into another session', asy
 test('TERMINAL-KEYS every navigation key reaches the selected session', async ({ page }) => {
   const f = await fixture(page);
   await page.getByRole('button', { name: /Claude/ }).click();
+  await showKeys(page);
   for (const [label, key] of [...['Up', 'Down', 'Left', 'Right', 'Tab', 'Space', 'Enter', 'Escape'].map(name => [name, name]), ['Interrupt', 'C-c']]) {
     await page.getByRole('button', { name: label, exact: true }).click();
     await expect.poll(() => f.sent.at(-1)).toMatchObject({ type: 'key', key });
@@ -114,12 +121,12 @@ test('TERMINAL-KEYS every navigation key reaches the selected session', async ({
   }
 });
 
-test('TERMINAL-VIEWONLY a view-only session shows output and disables every control', async ({ page }) => {
+test('TERMINAL-VIEWONLY a view-only session shows output and offers no controls', async ({ page }) => {
   await fixture(page, [pane('one', 'Read only', { interactive: false })]);
   await page.getByRole('button', { name: /Read only/ }).click();
   await expect(page.getByLabel('Terminal output')).toHaveText('output of one');
-  await expect(composer(page)).toBeDisabled();
-  for (const name of ['Enter', 'Interrupt', 'Send ↵']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
+  await expect(composer(page)).toHaveCount(0);
+  for (const name of ['Enter', 'Interrupt', 'Send ↵']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 });
 
 test('TERMINAL-ESCAPE terminal output and titles are shown as text, never as markup', async ({ page }) => {
@@ -137,7 +144,7 @@ test('TERMINAL-CLOSED a withdrawn session returns to the list and can be reopene
   f.send({ type: 'sources', sources: [] });
   f.send({ type: 'source.closed' });
   await expect(page.getByText('The shared source closed.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Waiting for your workstation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nothing shared yet' })).toBeVisible();
   f.send({ type: 'sources', sources: [pane('one', 'Claude: refactor')] });
   await page.getByRole('button', { name: /Claude/ }).click();
   await expect(page.getByLabel('Terminal output')).toHaveText('output of one');

@@ -1,7 +1,7 @@
-<!doctype html><html><body><div id="root"></div><script type="module">
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module">
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { Terminal } from '/src/Terminal.tsx';
+import { Workspace } from '/src/Workspace.tsx';
 import '/src/style.css';
-createRoot(document.getElementById('root')).render(React.createElement(Terminal,{token:'test-only'}));
+createRoot(document.getElementById('root')).render(React.createElement(Workspace,{token:'test-only'}));
 </script></body></html>

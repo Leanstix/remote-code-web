@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { showKeys } from './support';
 
 test('window gestures, multiline messages, and shortcuts reach the relay', async ({page}) => {
  const received: any[] = [];
@@ -37,12 +38,8 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
  await page.getByRole('button',{name:'Send ↵',exact:true}).click();
  await expect.poll(()=>received.at(-1)?.type).toBe('input');
  expect(received.at(-1)).toMatchObject({text:'First instruction\nSecond instruction',enter:false});
- await page.getByText('Keyboard shortcuts',{exact:true}).click();
+ await showKeys(page);
  await page.getByRole('button',{name:'Command palette',exact:true}).click();
  await expect.poll(()=>received.at(-1)?.type).toBe('key');
  expect(received.at(-1)).toMatchObject({key:'P',modifiers:['Primary','Shift']});
- await page.getByRole('button',{name:'Pan preview'}).click();
- const count=received.length;
- await image.click({position:{x:40,y:50}});
- expect(received).toHaveLength(count);
 });

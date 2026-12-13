@@ -34,7 +34,7 @@ test('ACCOUNT-ERROR failed sign-in reports server reason and allows correction',
 });
 test('ACCOUNT-PAIR approves a workstation and cancels or confirms revocation with the account bearer',async({page})=>{
  const f=await fixture(page);await f.login();await page.getByRole('textbox',{name:'Code displayed on your workstation'}).fill('ABCD1234');await page.getByRole('button',{name:'Approve workstation →'}).click();
- await expect(page.getByText('Connected Office laptop.',{exact:true})).toBeVisible();await expect(page.getByRole('textbox',{name:'Code displayed on your workstation'})).toBeEmpty();expect(f.requests.find(r=>r.path==='/v1/pairings/approve')?.body).toEqual({code:'ABCD1234'});
+ await expect(page.getByText('Connected Office laptop.',{exact:true})).toBeVisible();await expect(page.getByLabel('Code displayed on your workstation')).toHaveValue('');expect(f.requests.find(r=>r.path==='/v1/pairings/approve')?.body).toEqual({code:'ABCD1234'});
  page.once('dialog',dialog=>dialog.dismiss());await page.getByRole('button',{name:'Disconnect',exact:true}).click();expect(f.requests.some(r=>r.method==='DELETE')).toBe(false);
  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Disconnect',exact:true}).click();await expect(page.getByRole('button',{name:'Disconnect',exact:true})).toHaveCount(0);expect(f.requests.filter(r=>r.method==='DELETE')).toHaveLength(1);
 });
