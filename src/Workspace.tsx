@@ -79,7 +79,7 @@ export function Workspace({ token, account, home }: Props) {
             onPointer={(x, y, button, frameId) => {
               if (relay.pointer(x, y, button, frameId)) windowFocus.current?.focus({ preventScroll: true });
             }} onScroll={relay.scroll} onDrag={relay.drag} /></div>
-          : <pre ref={output} aria-label="Terminal output" {...capture} onScroll={event => {
+          : <pre ref={output} className={chatSelected ? 'conversation-output' : undefined} aria-label="Terminal output" {...capture} onScroll={event => {
             const element = event.currentTarget;
             following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
           }}>{relay.text || 'Waiting for terminal output…'}</pre>}

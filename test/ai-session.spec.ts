@@ -6,12 +6,13 @@ test('AI text sessions show history and send complete prompts without needing a 
     const message = JSON.parse(String(raw));
     const send = (value: object) => socket.send(JSON.stringify(value));
     if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources: [source] }); }
-    if (message.type === 'subscribe') { send({ type: 'subscribed', deviceId: source.deviceId, sourceId: source.id }); send({ type: 'screen', sourceId: source.id, text: 'You\nOriginal prompt\n\nCodex\nOriginal response' }); }
+    if (message.type === 'subscribe') { send({ type: 'subscribed', deviceId: source.deviceId, sourceId: source.id }); send({ type: 'screen', sourceId: source.id, text: 'You\nOriginal prompt\n\nCodex\nOriginal response ' + 'long response text '.repeat(100) }); }
     if (message.type === 'input') { inputs.push(message); send({ type: 'result', requestId: message.requestId, ok: true }); send({ type: 'screen', sourceId: source.id, text: 'Codex\nContinued the task' }); }
   }));
   await page.goto('/test/controls.html');
   await page.getByRole('button', { name: /^Codex conversation/ }).click();
   await expect(page.getByLabel('Terminal output')).toContainText('Original response');
+  expect(await page.getByLabel('Terminal output').evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
   await page.getByRole('textbox', { name: 'Message to AI session' }).fill('Continue the task');
   expect(inputs).toHaveLength(0);
   await page.getByRole('button', { name: 'Send ↵', exact: true }).click();

@@ -215,6 +215,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .stage > * { flex: 1; min-width: 0; }
 .stage.typing::after { content: ""; position: absolute; inset: 0; border: 2px solid #b4de96; pointer-events: none; }
 .stage pre { margin: 0; padding: 16px; overflow: auto; color: #d2dfd3; font: 13px/1.55 "IBM Plex Mono", monospace; cursor: text; }
+.stage pre.conversation-output { white-space: pre-wrap; overflow-wrap: anywhere; }
 .stage pre:focus, .window-focus:focus { outline: none; }
 .typing-hint {
   position: absolute; top: 10px; left: 50%; transform: translateX(-50%); flex: none;
