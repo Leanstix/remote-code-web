@@ -6,13 +6,13 @@ import { FIT, MAX_SCALE, pictureSize, settle, toPicture, zoomAt } from '../src/v
 const picture = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////2wBDAVVaWnhpeOuCguv/////////////////////////////////////////////////////////////////////////wAARCAAJABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCrRRRQB//Z';
 const sources = [{ id: 'window', deviceId: 'office', deviceName: 'Office', name: 'Editor', kind: 'window', interactive: true },
   { id: 'pane', deviceId: 'office', deviceName: 'Office', name: 'Claude', kind: 'terminal', interactive: true }];
-async function fixture(page: Page, name: 'Editor' | 'Claude' = 'Editor', output = 'Proceed?') {
+async function fixture(page: Page, name: 'Editor' | 'Claude' = 'Editor', output = 'Proceed?', inputInterval: number | null = 0) {
   let socket: any;
   const sent: any[] = [], state = { answer: true };
   const send = (value: object) => socket.send(JSON.stringify(value));
   await page.routeWebSocket('**/v1/connect', ws => { socket = ws; ws.onMessage(raw => {
     const message = JSON.parse(String(raw));
-    if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources }); }
+    if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1, ...(inputInterval === null ? {} : { inputInterval }) }); send({ type: 'sources', sources }); }
     else if (message.type === 'subscribe') {
       send({ type: 'subscribed', deviceId: 'office', sourceId: message.sourceId });
       send(message.sourceId === 'window' ? { type: 'frame', sourceId: 'window', frameId: 3, width: 1440, height: 810, jpeg: picture } : { type: 'screen', sourceId: 'pane', text: output });
@@ -55,6 +55,20 @@ test('LIVE-ORDER typing while an action is in flight is joined and waits its tur
   f.settle(); await expect.poll(() => f.sent.length).toBe(3);
   expect(f.sent[2]).toMatchObject({ type: 'key', key: 'Enter' });
 });
+
+for (const [name, interval] of [['the interval the relay asks for', 400], ['a safe interval with older relays', null]] as const) {
+  test(`LIVE-PACE fast typing is joined, using ${name}`, async ({ page }) => {
+    const f = await fixture(page, 'Editor', '', interval);
+    const at: number[] = [], push = f.sent.push.bind(f.sent);
+    f.sent.push = (...items) => { at.push(Date.now()); return push(...items); };
+    await image(page).click();
+    await page.keyboard.type('the quick brown fox jumps over the lazy dog', { delay: 20 });
+    await expect.poll(() => f.sent.map(message => message.text ?? '').join('')).toBe('the quick brown fox jumps over the lazy dog');
+    expect(f.sent.length).toBeLessThan(15);
+    // Allow for delivery jitter between the page and this process.
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThan((interval ?? 200) * 0.7);
+  });
+}
 
 test('LIVE-FAILURE a refused click drops the typing meant for it and says why', async ({ page }) => {
   const f = await fixture(page); f.state.answer = false;

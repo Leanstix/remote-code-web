@@ -12,7 +12,7 @@ async function fixture(page: Page, sources: object[] = [pane('one', 'Claude: ref
     ws.onMessage(raw => {
       const message = JSON.parse(String(raw));
       sent.push(message);
-      if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources }); }
+      if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1, inputInterval: 0 }); send({ type: 'sources', sources }); }
       else if (message.type === 'subscribe') {
         send({ type: 'subscribed', deviceId: message.deviceId, sourceId: message.sourceId });
         send({ type: 'screen', sourceId: message.sourceId, text: `output of ${message.sourceId}` });

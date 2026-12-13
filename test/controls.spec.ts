@@ -7,7 +7,7 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
  await page.routeWebSocket('**/v1/connect', socket => {
   socket.onMessage(raw => {
    const message=JSON.parse(String(raw));
-   if(message.type==='auth') {socket.send(JSON.stringify({type:'ready',protocolVersion:1})); socket.send(JSON.stringify({type:'sources',sources:[source]}));}
+   if(message.type==='auth') {socket.send(JSON.stringify({type:'ready',protocolVersion:1,inputInterval:0})); socket.send(JSON.stringify({type:'sources',sources:[source]}));}
    else if(message.type==='subscribe') {
     socket.send(JSON.stringify({type:'subscribed',deviceId:source.deviceId,sourceId:source.id}));
     socket.send(JSON.stringify({type:'frame',sourceId:source.id,frameId:7,width:1000,height:760,

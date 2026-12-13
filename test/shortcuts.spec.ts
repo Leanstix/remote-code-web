@@ -7,7 +7,7 @@ async function fixture(page: Page) {
   const sent: any[] = [];
   await page.routeWebSocket('**/v1/connect', socket => socket.onMessage(raw => {
     const message = JSON.parse(String(raw)); const reply = (value: object) => socket.send(JSON.stringify(value));
-    if (message.type === 'auth') { reply({ type: 'ready', protocolVersion: 1 }); reply({ type: 'sources', sources: [source] }); }
+    if (message.type === 'auth') { reply({ type: 'ready', protocolVersion: 1, inputInterval: 0 }); reply({ type: 'sources', sources: [source] }); }
     else if (message.type === 'subscribe') { reply({ type: 'subscribed', deviceId: 'office', sourceId: 'window' }); reply({ type: 'frame', sourceId: 'window', frameId: 3, width: 1000, height: 760, jpeg: imageData }); }
     else { sent.push(message); reply({ type: 'result', requestId: message.requestId, ok: true }); }
   }));
