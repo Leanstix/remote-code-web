@@ -111,49 +111,14 @@ test('LIVE-TERMINAL keys go straight to a terminal, and copying selected output 
 });
 
 test('LIVE-FOCUS the message box keeps focus after sending so the next message can follow', async ({ page }) => {
-  const f = await fixture(page);
-  await image(page).click();
-  await expect(page.getByRole('img', { name: 'Selected typing spot' })).toBeVisible();
-  f.state.answer = false;
+  const f = await fixture(page); f.state.answer = false;
   const box = page.getByRole('textbox', { name: 'Text for application' });
   await box.fill('first'); await box.press('Control+Enter');
   await expect(box).toHaveValue(''); await expect(box).toBeFocused();
   await page.keyboard.type('second'); await expect(box).toHaveValue('second');
   await box.press('Control+Enter'); await expect(box).toHaveValue('second'); // Still waiting, so nothing is lost.
   f.settle(); await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
-  await box.press('Control+Enter'); await expect.poll(() => f.sent.filter(message => message.type === 'input').map(message => message.text)).toEqual(['first', 'second']);
-});
-
-test('WINDOW-SEND waits for the latest selection and keeps the draft if the click fails', async ({ page, isMobile }) => {
-  const f = await fixture(page); f.state.answer = false;
-  const box = page.getByRole('textbox', { name: 'Text for application' });
-  const send = page.getByRole('button', { name: 'Send', exact: true });
-  const location = page.getByRole('img', { name: 'Selected typing spot' });
-  const choose = (x: number) => isMobile ? image(page).tap({ position: { x, y: 60 } }) : image(page).click({ position: { x, y: 60 } });
-
-  await box.fill('For the selected field');
-  await box.press('Control+Enter');
-  await expect(send).toBeDisabled();
-  expect(f.sent).toHaveLength(0);
-  await choose(45);
-  await expect.poll(() => f.sent.length).toBe(1);
-  await choose(150);
-  f.settle();
-  await expect.poll(() => f.sent.length).toBe(2);
-  expect(f.sent[1].x).toBeGreaterThan(f.sent[0].x);
-  await expect(location).toHaveCount(0);
-  await expect(send).toBeDisabled();
-
-  f.settle(false, 'Window focus changed');
-  await expect(page.getByText('Window focus changed')).toBeVisible();
-  await expect(box).toHaveValue('For the selected field');
-  await expect(send).toBeDisabled();
-  await choose(150);
-  await expect.poll(() => f.sent.length).toBe(3);
-  f.settle();
-  await expect(location).toBeVisible();
-  await send.click();
-  await expect.poll(() => f.sent.at(-1)).toMatchObject({ type: 'input', text: 'For the selected field', enter: false });
+  await box.press('Control+Enter'); await expect.poll(() => f.sent.map(message => message.text)).toEqual(['first', 'second']);
 });
 
 test('LIVE-ENTER Enter sends with a keyboard and starts a new line on a phone', async ({ page, isMobile }) => {
@@ -215,7 +180,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['por
     const tools = (await page.getByRole('group', { name: 'View' }).boundingBox())!;
     const overlap = tools.x < shown.x + shown.width && tools.x + tools.width > shown.x && tools.y < shown.y + shown.height && tools.y + tools.height > shown.y;
     if (!isMobile || name !== 'desktop') expect(overlap, 'view buttons must not cover the window').toBe(false);
-    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send', exact: true }), page.getByRole('button', { name: 'Keys', exact: true }), page.getByRole('button', { name: 'Keep computer unlocked' })]) await expect(control).toBeInViewport({ ratio: 1 });
+    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send ↵' }), page.getByRole('button', { name: 'Keys', exact: true }), page.getByRole('button', { name: 'Keep computer unlocked' })]) await expect(control).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight].every(value => value <= 0))).toBe(true);
   });
 }

@@ -35,7 +35,7 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
  const text=page.getByRole('textbox',{name:'Text for application'});
  await text.fill('First instruction\nSecond instruction');
  await page.getByRole('checkbox',{name:'Press Enter after typing'}).uncheck();
- await page.getByRole('button',{name:'Send',exact:true}).click();
+ await page.getByRole('button',{name:'Send ↵',exact:true}).click();
  await expect.poll(()=>received.at(-1)?.type).toBe('input');
  expect(received.at(-1)).toMatchObject({text:'First instruction\nSecond instruction',enter:false});
  await showKeys(page);
