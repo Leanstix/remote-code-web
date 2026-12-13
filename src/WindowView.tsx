@@ -6,6 +6,7 @@ import { FIT, MAX_SCALE, inside, pictureSize, settle, toPicture, zoomAt, type Po
 type Props = {
   frame: WindowFrame | null;
   interactive: boolean;
+  target: Point | null;
   // Where the view buttons go; without it they float over the picture, as on phones.
   toolbar?: HTMLElement | null;
   onPointer(x: number, y: number, button: 'left' | 'right'): void;
@@ -16,7 +17,7 @@ type Gesture = { kind: 'press' | 'drag' | 'pan' | 'scroll' | 'pinch' | 'done'; s
   points: Point[]; outside: boolean; rest: Point; pinch?: { view: View; middle: Point; spread: number }; hold?: ReturnType<typeof setTimeout> };
 const STEP = 1.5, TOUCH_SCROLL = 24, WHEEL_SCROLL = 40;
 
-export function WindowView({ frame, interactive, toolbar, onPointer, onScroll, onDrag }: Props) {
+export function WindowView({ frame, interactive, target, toolbar, onPointer, onScroll, onDrag }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View>(FIT);
@@ -177,6 +178,8 @@ export function WindowView({ frame, interactive, toolbar, onPointer, onScroll, o
       {frame ? <img src={`data:image/jpeg;base64,${frame.jpeg}`} alt="Shared application window" draggable={false}
         style={{ width: size.width, height: size.height, transform: `translate(${shown.x}px, ${shown.y}px)` }} />
         : <p className="stage-message" role="status">Waiting for the picture from your computer…</p>}
+      {frame && interactive && target && <span className="window-target" role="img" aria-label="Selected typing spot"
+        style={{ left: shown.x + target.x * size.width, top: shown.y + target.y * size.height }} />}
     </div>
     {toolbar ? createPortal(tools, toolbar) : tools}
     {notice && <p className="stage-notice" role="status">{notice}</p>}

@@ -11,7 +11,7 @@ export function Workspace({ token, account, home }: Props) {
   const relay = useRelay(token);
   const { selected, interactive } = relay;
   const [draft, setDraft] = useState('');
-  const [enter, setEnter] = useState(true);
+  const [enter, setEnter] = useState(false);
   const [keys, setKeys] = useState(() => touchScreen() && innerHeight > 480);
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const [typing, setTyping] = useState(false);
@@ -20,6 +20,8 @@ export function Workspace({ token, account, home }: Props) {
   const following = useRef(true);
   const windowSelected = selected?.kind === 'window';
   const connected = relay.status === 'Connected';
+  const canSend = interactive && !relay.pending && !!draft && (!windowSelected || !!relay.windowTarget);
+  const windowPlaceholder = relay.windowTarget ? 'Type here…' : 'Tap a field first…';
   useEffect(() => { if (relay.undelivered) setDraft(current => current || relay.undelivered!.text); }, [relay.undelivered]);
   useEffect(() => { following.current = true; setTyping(false); }, [selected?.id, selected?.deviceId]);
   // The newest output is at the bottom; stop following only while the reader has scrolled up.
@@ -27,7 +29,7 @@ export function Workspace({ token, account, home }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (draft && relay.input(draft, windowSelected ? enter : true)) setDraft('');
+    if (canSend && relay.input(draft, windowSelected ? enter : true)) setDraft('');
   }
   function press(event: KeyboardEvent) {
     if (!interactive || event.nativeEvent.isComposing || (event.target as HTMLElement).closest('button')) return;
@@ -73,7 +75,7 @@ export function Workspace({ token, account, home }: Props) {
       </header>
       <div className={typing ? 'stage typing' : 'stage'}>
         {windowSelected ? <div className="window-focus" {...capture} role="application" aria-label="Shared window. Type here to type in the app. Shift+Escape leaves.">
-          <WindowView key={selected.deviceId + selected.id} frame={relay.frame} interactive={interactive} toolbar={toolbar}
+          <WindowView key={selected.deviceId + selected.id} frame={relay.frame} interactive={interactive} target={relay.windowTarget} toolbar={toolbar}
             onPointer={relay.pointer} onScroll={relay.scroll} onDrag={relay.drag} /></div>
           : <pre ref={output} aria-label="Terminal output" {...capture} onScroll={event => {
             const element = event.currentTarget;
@@ -87,7 +89,7 @@ export function Workspace({ token, account, home }: Props) {
         : <form className="composer" onSubmit={submit}>
           <textarea rows={1} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={8000}
             aria-label={windowSelected ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
-            placeholder={windowSelected ? 'Type into the window…' : 'Write a message…'}
+            placeholder={windowSelected ? windowPlaceholder : 'Write a message…'}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={event => {
               // Phone keyboards have no Shift+Enter, so there Enter starts a new line.
@@ -97,7 +99,7 @@ export function Workspace({ token, account, home }: Props) {
             }} />
           {windowSelected && <label className="enter-option" title="Press Enter in the app after the text is sent">
             <input type="checkbox" aria-label="Press Enter after typing" checked={enter} onChange={event => setEnter(event.target.checked)} />then Enter</label>}
-          <button className="primary" disabled={!interactive || relay.pending || !draft}>Send ↵</button>
+          <button className="primary" disabled={!canSend}>{windowSelected && !enter ? 'Send' : 'Send ↵'}</button>
         </form>}
     </main> : <main className="home">
       {relay.notice && <Feedback text={relay.notice} failed={relay.failed} pending={false} />}

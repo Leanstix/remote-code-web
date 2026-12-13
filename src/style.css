@@ -227,6 +227,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .window-surface.moving { cursor: grab; }
 .window-surface.moving:active { cursor: grabbing; }
 .window-surface img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.window-target { position: absolute; width: 18px; height: 18px; transform: translate(-50%, -50%);
+  border: 2px solid #b4de96; border-radius: 50%; box-shadow: 0 0 0 1px #17221c; pointer-events: none; }
 .stage-message { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }
 .stage-notice { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); background: #3a241d; color: #ffcdbf; font-size: 13px; padding: 6px 12px; border-radius: 6px; }
 .zoom-tools { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #141f1cee; border: 1px solid #34413b; }
