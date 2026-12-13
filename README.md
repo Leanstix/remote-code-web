@@ -8,7 +8,7 @@ Registration and sign-in, workstation setup and pairing instructions, Android do
 
 ## Status
 
-The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, application-window images, follow-ups, navigation keys, scaled clicks, image zoom and preview panning, application scrolling and dragging, multiline text, and configurable keyboard shortcuts. Layouts were checked in Chromium at desktop and phone widths.
+The React client supports registration, sign-in, workstation approval and revocation, live source selection, terminal output, and application windows that can be clicked and typed into directly. It also sends whole messages, scrolls and drags inside applications, zooms the picture, and has quick keys and keyboard shortcuts. Layouts are tested in Chromium at desktop and phone sizes, upright and sideways.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Run `remote-code windows` on the workstation, then `remote-code share --window WINDOW_ID` using the exact listed ID. Select the source to view the application. Add `--interactive` to allow input. Windows and macOS use native input adapters. Linux X11 requires xdotool, xclip, and x11-utils. Wayland uses `portal:window` with a local system picker, subject to portal backend compatibility. Zoom controls preserve the native tap position. Terminal sharing remains available through the tmux adapter.
+Open `http://localhost:5173`. Create an account, build the agent using the instructions on the signed-in setup page, and approve its pairing code. Run `remote-code windows` on the workstation, then `remote-code share --window WINDOW_ID` using the exact listed ID. Select the source to view the application. Add `--interactive` to allow input. Windows and macOS use native input adapters. Linux X11 requires xdotool, xclip, and x11-utils. Wayland uses `portal:window` with a local system picker, subject to portal backend compatibility. On GNOME, run `remote-code setup` once so the shared window comes to the front when it is used. Terminal sharing remains available through the tmux adapter.
 
 ```sh
 npm run build
@@ -50,9 +50,19 @@ License selection is pending. No open-source license has been granted yet.
 
 ## Application controls
 
-Mouse wheel gestures scroll inside the application. Hold Alt or choose **Pan preview** to scroll around the local image. Drag across the image to send one bounded application drag. Gestures leaving the window are cancelled. The original displayed frame identifies the gesture so expired or resized views fail safely.
+The shared window fills the screen. Click it and type: keys go straight to the application, including shortcuts such as Ctrl+S. Press Shift+Escape, or click outside the picture, to stop. Browsers keep a few combinations such as Ctrl+W for themselves. Send those from **Keys**, which also builds custom combinations.
 
-Plain Enter creates a new line in the composer. Use **Send** or Ctrl/Command+Enter to send. **Keyboard shortcuts** includes common actions and custom combinations with Control, Alt, Shift, Command/Windows, and a platform-aware primary modifier.
+| Action | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Click, right-click | Click, right-click | Tap, hold |
+| Scroll the application | Wheel | Swipe |
+| Zoom | Ctrl+wheel or the zoom buttons | Pinch or the zoom buttons |
+| Look around while zoomed | Turn on **Move view** and drag, or drag with the middle button | Swipe |
+| Drag inside the application | Drag | Turn on **Drag** |
+
+The message box sends a whole message at once. With a keyboard, Enter sends and Shift+Enter starts a new line. On a phone, Enter starts a new line and the button sends. Terminals accept direct typing too: click the output and type.
+
+Input is delivered in order. If the application refuses a click, the typing meant for it is dropped and the reason is shown, so it cannot land somewhere else. Clicks on an outdated or resized picture are refused.
 
 ```sh
 npx playwright install chromium
