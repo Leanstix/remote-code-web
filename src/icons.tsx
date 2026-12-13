@@ -6,6 +6,7 @@ const paths = {
   keys: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8', stop: 'M7 7h10v10H7z', chat: 'M4 5h16v11H9l-5 4z', minus: 'M5 12h14',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5', terminal: 'M4 6l5 5-5 5M12 17h8', window: 'M3 5h18v14H3zM3 9h18',
   refresh: 'M20 5v5h-5M4 19v-5h5M19 10a7.5 7.5 0 00-13-3M5 14a7.5 7.5 0 0013 3', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  mail: 'M3 6h18v12H3zM3 7l9 7 9-7', phone: 'M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14',
   menu: 'M4 7h16M4 12h16M4 17h16', out: 'M7 17L17 7M9 7h8v8',
 };
 export type IconName = keyof typeof paths;

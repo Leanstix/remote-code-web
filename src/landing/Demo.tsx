@@ -49,7 +49,7 @@ export function Demo({ children }: { children: ReactNode }) {
     shop: 'The phone shows a window from the computer. Press Place order.', ordered: 'The click reached the computer. The order is placed.' }[stage];
 
   return <div className={`demo demo-${stage}`}>{children}
-    <div className="computer"><div className="screen">
+    <div className="computer"><div className="desk" aria-hidden="true" /><div className="screen">
       <div className="titlebar"><i /><i /><i /><span>{window ? 'Store preview' : 'storefront'}</span></div>
       {window ? <div className="shop-wrap"><Shop ordered={stage === 'ordered'} /><svg className="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 10-6.5 1L10 21z" fill="#14162B" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" /></svg></div>
         : <div className="editor"><div className="files" aria-hidden="true"><b>src</b><span>cart</span><span className="on">total.ts</span><span>checkout.ts</span><b>test</b><span>cart.spec.ts</span>{tested && <span className="new">gift-card.spec.ts</span>}</div>

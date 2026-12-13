@@ -7,19 +7,6 @@ export function useCalm() {
   return calm;
 }
 
-// True once the element has come into view, and at once where that cannot be observed.
-export function useSeen<T extends Element>(margin = '-20%'): [RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    if (seen || !ref.current) return;
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) setSeen(true); }, { rootMargin: `0px 0px ${margin} 0px` });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [seen, margin]);
-  return [ref, seen];
-}
-
 // Calls back with how far the page has scrolled through a tall element, from 0 to 1.
 export function useProgress(ref: RefObject<HTMLElement | null>, onMove: (progress: number) => void, on = true) {
   const move = useRef(onMove); move.current = onMove;

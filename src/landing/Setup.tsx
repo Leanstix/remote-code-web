@@ -3,6 +3,7 @@ import { apiOrigin } from '../api';
 import { Icon, type IconName } from '../icons';
 import { downloads, install, repositories } from '../links';
 import { follow } from '../path';
+import { Rig } from './Rig';
 import { Choice, Command } from '../ui';
 
 type System = 'linux' | 'mac' | 'windows';
@@ -15,17 +16,18 @@ export function Setup() {
   const list = useRef<HTMLOListElement>(null);
   const [current, setCurrent] = useState(0);
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const steps = [...list.current!.children];
-    const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) setCurrent(steps.indexOf(entry.target)); }, { rootMargin: '-40% 0px -55% 0px' });
-    steps.forEach(step => observer.observe(step));
-    return () => observer.disconnect();
+    // The step that has reached the middle of the screen, even after a jump past several.
+    const steps = [...list.current!.children]; let frame = 0;
+    const measure = () => { frame = 0; setCurrent(Math.max(0, steps.filter(step => step.getBoundingClientRect().top < innerHeight * .48).length - 1)); };
+    const ask = () => { frame ||= requestAnimationFrame(measure); };
+    measure(); addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+    return () => { cancelAnimationFrame(frame); removeEventListener('scroll', ask); removeEventListener('resize', ask); };
   }, []);
   const names = ['Create an account', 'Install the agent', 'Connect the computer', 'Share something', 'Open it on your phone'];
   return <section className="setup band" id="set-up" aria-labelledby="setup-title">
     <div className="setup-head"><h2 id="setup-title">Set it up</h2><p>About ten minutes the first time. After that, sharing is one command.</p></div>
     <div className="setup-grid">
-      <nav aria-label="Set-up steps" className="setup-nav"><ol>{names.map((name, index) => <li key={name} className={index < current ? 'past' : index === current ? 'on' : ''}><a href={`#step-${index + 1}`} aria-current={index === current ? 'step' : undefined}>{name}</a></li>)}</ol></nav>
+      <div className="setup-side"><Rig step={current} /><nav aria-label="Set-up steps" className="setup-nav"><ol>{names.map((name, index) => <li key={name} className={index < current ? 'past' : index === current ? 'on' : ''}><a href={`#step-${index + 1}`} aria-current={index === current ? 'step' : undefined}>{name}</a></li>)}</ol></nav></div>
       <ol className="setup-steps" ref={list}>
         <Step n={1} title={names[0]}><p>You need an email address and a password of at least 12 characters. Use the same account on your phone and in the browser.</p>
           <div className="row"><a className="b main" {...follow('/create-account')}>Create an account</a><a className="b" {...follow('/sign-in')}>Sign in</a></div></Step>
