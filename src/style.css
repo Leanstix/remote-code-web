@@ -324,3 +324,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 @media (prefers-reduced-motion: reduce) {
   .typing-hint, .feedback .brief { animation-timing-function: step-end; }
 }
+.ai-workspace { overflow-y: auto; width: 100%; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-workspace .source { width: 100%; text-align: left; margin-bottom: 8px; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }

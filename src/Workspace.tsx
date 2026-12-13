@@ -21,6 +21,8 @@ export function Workspace({ token, account, home }: Props) {
   const following = useRef(true);
   const windowSelected = selected?.kind === 'window';
   const chatSelected = selected?.kind === 'chat';
+  const workspaceSelected = selected?.aiWorkspace === true;
+  const parent = relay.sources.find(source => source.aiWorkspace && source.id === selected?.workspaceId && source.deviceId === selected?.deviceId);
   const connected = relay.status === 'Connected';
   useEffect(() => { if (relay.undelivered) setDraft(current => current || relay.undelivered!.text); }, [relay.undelivered]);
   useEffect(() => { following.current = true; setTyping(false); }, [selected?.id, selected?.deviceId]);
@@ -53,7 +55,7 @@ export function Workspace({ token, account, home }: Props) {
           className={selected?.id === source.id && selected.deviceId === source.deviceId ? 'source active' : 'source'}
           onClick={() => relay.select(source)}>
           <strong>{source.name}</strong>
-          <small>{source.deviceName} · {source.kind === 'window' ? 'Window' : source.kind === 'chat' ? 'AI session' : 'Terminal'}{source.interactive ? '' : ' · View only'}</small>
+          <small>{source.deviceName} · {source.aiWorkspace ? 'AI workspace' : source.kind === 'window' ? 'Window' : source.kind === 'chat' ? 'AI session' : 'Terminal'}{source.interactive ? '' : ' · View only'}</small>
         </button>)}
         {relay.sources.length === 0 && <div className="empty"><h3>Nothing shared yet</h3>
           <p>Share a terminal or window from your computer and it appears here.</p></div>}
@@ -66,6 +68,7 @@ export function Workspace({ token, account, home }: Props) {
         <div className="session-name"><h1>{selected.name}</h1>
           <small>{selected.deviceName}{' · '}{!relay.ready ? connected ? 'Opening…' : relay.status : interactive ? selected.keepUnlocked ? 'Live · Stays unlocked' : 'Live' : 'Live · View only'}</small></div>
         {!touchScreen() && <div className="view-tools" ref={setToolbar} />}
+        {parent && <button type="button" onClick={() => relay.select(parent)}>AI workspace</button>}
         {interactive && selected.keepUnlocked !== undefined && <button type="button" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
           title="Stop the computer locking itself while this window is shared. Anyone at it can use it." onClick={() => relay.keepUnlocked(!selected.keepUnlocked)}>
           {selected.keepUnlocked ? '🔓' : '🔒'}<span className="mouse-only"> Keep unlocked</span></button>}
@@ -74,7 +77,22 @@ export function Workspace({ token, account, home }: Props) {
           ? document.exitFullscreen() : stage.current?.requestFullscreen())}>Full screen</button>}
       </header>
       <div className={typing && !windowSelected ? 'stage typing' : 'stage'}>
-        {windowSelected ? <div ref={windowFocus} className="window-focus" {...capture} role="application" aria-label="Shared window. Type here to type in the app. Shift+Escape leaves.">
+        {workspaceSelected ? <section className="ai-workspace" aria-label="AI workspace">
+          <p>{relay.text || 'Loading conversations…'}</p>
+          <div className="ai-actions">
+            <button type="button" disabled={!interactive || relay.pending} onClick={() => relay.manage('/new claude')}>New Claude Code</button>
+            <button type="button" disabled={!interactive || relay.pending} onClick={() => relay.manage('/new codex')}>New Codex</button>
+            <button type="button" disabled={!interactive || relay.pending} onClick={() => relay.manage('/refresh')}>Refresh conversations</button>
+          </div>
+          <h2>Continue a conversation</h2>
+          {relay.sessions.map(session => <button type="button" className="source" key={session.provider + session.id} disabled={!interactive || relay.pending}
+            onClick={() => relay.manage(`/open ${session.provider} ${session.id}`)}>
+            <strong>{session.name}</strong><small>{session.provider === 'claude' ? 'Claude Code' : 'Codex'}</small></button>)}
+          {relay.sources.filter(source => source.workspaceId === selected.id && source.deviceId === selected.deviceId).map(source => <div className="ai-actions" key={source.id}>
+            <button type="button" onClick={() => relay.select(source)}>{source.name}</button>
+            <button type="button" disabled={!interactive || relay.pending} onClick={() => relay.manage('/close ' + source.id)}>Close share</button>
+          </div>)}
+        </section> : windowSelected ? <div ref={windowFocus} className="window-focus" {...capture} role="application" aria-label="Shared window. Type here to type in the app. Shift+Escape leaves.">
           <WindowView key={selected.deviceId + selected.id} frame={relay.frame} interactive={interactive} toolbar={toolbar}
             onPointer={(x, y, button, frameId) => {
               if (relay.pointer(x, y, button, frameId)) windowFocus.current?.focus({ preventScroll: true });
@@ -88,7 +106,7 @@ export function Workspace({ token, account, home }: Props) {
       </div>
       {!windowSelected && <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />}
       {interactive && !chatSelected && keys && <Shortcuts enabled terminal={!windowSelected} onKey={relay.pressKey} />}
-      {relay.ready && !interactive ? <p className="view-only">View only. Share it again with --interactive to type and click.</p>
+      {workspaceSelected ? null : relay.ready && !interactive ? <p className="view-only">View only. Share it again with --interactive to type and click.</p>
         : <form className="composer" onSubmit={submit}>
           <textarea rows={1} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={8000}
             aria-label={chatSelected ? 'Message to AI session' : windowSelected ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
