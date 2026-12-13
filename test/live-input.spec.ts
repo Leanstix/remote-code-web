@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openSource } from './support';
 import { readKey } from '../src/keyboard';
 import { FIT, MAX_SCALE, pictureSize, settle, toPicture, zoomAt } from '../src/viewport';
 
@@ -19,7 +20,7 @@ async function fixture(page: Page, name: 'Editor' | 'Claude' = 'Editor', output 
     } else { sent.push(message); if (state.answer) send({ type: 'result', requestId: message.requestId, ok: true }); }
   }); });
   await page.goto('/test/controls.html');
-  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await openSource(page, new RegExp(`^${name}`));
   if (name === 'Editor') await expect(image(page)).toBeVisible(); else await expect(page.getByLabel('Terminal output')).toContainText(output.slice(-8));
   return { sent, send, state, settle: (ok = true, error?: string) => send({ type: 'result', requestId: sent.at(-1).requestId, ok, error }) };
 }
@@ -169,7 +170,7 @@ test('UNLOCKED the switch asks the computer, shows its answer and can be undone'
   };
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.click(); await answer(true);
-  await expect(page.getByText(/Anyone at it can use it/)).toBeVisible(); await expect(page.getByText('Live · Stays unlocked')).toBeVisible();
+  await expect(page.getByText(/Anyone at it can use it/)).toBeVisible(); await expect(page.getByText('Live, stays unlocked')).toBeVisible();
   await toggle.click(); await answer(false);
   await expect(page.getByText('Your computer can lock itself again.')).toBeVisible();
   await toggle.click(); await expect.poll(() => f.sent.length).toBe(3);
@@ -197,7 +198,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['por
     const tools = (await page.getByRole('group', { name: 'View' }).boundingBox())!;
     const overlap = tools.x < shown.x + shown.width && tools.x + tools.width > shown.x && tools.y < shown.y + shown.height && tools.y + tools.height > shown.y;
     if (!isMobile || name !== 'desktop') expect(overlap, 'view buttons must not cover the window').toBe(false);
-    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send ↵' }), page.getByRole('button', { name: 'Keys', exact: true }), page.getByRole('button', { name: 'Keep computer unlocked' })]) await expect(control).toBeInViewport({ ratio: 1 });
+    for (const control of [page.getByRole('textbox'), page.getByRole('button', { name: 'Send' }), page.getByRole('button', { name: 'Keys', exact: true }), page.getByRole('button', { name: 'Keep computer unlocked' })]) await expect(control).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight].every(value => value <= 0))).toBe(true);
   });
 }
@@ -210,7 +211,7 @@ test('WHEEL scrolls the app, and with Ctrl zooms the picture instead', async ({ 
   await expect.poll(() => f.sent.length).toBe(2); expect(f.sent[1].deltaY).toBeGreaterThan(f.sent[0].deltaY);
   f.settle(); await page.keyboard.down('Control'); await page.mouse.wheel(0, -120); await page.keyboard.up('Control');
   await expect(page.getByRole('button', { name: 'Fit window to screen' })).toBeEnabled(); expect(f.sent).toHaveLength(2);
-  await page.getByRole('button', { name: 'Move view' }).click();
+  await page.getByRole('button', { name: 'Look around' }).click();
   const before = (await image(page).boundingBox())!;
   await page.mouse.move(600, 400); await page.mouse.down(); await page.mouse.move(560, 380, { steps: 4 }); await page.mouse.up();
   expect((await image(page).boundingBox())!.x).toBeCloseTo(before.x - 40, 0); expect(f.sent).toHaveLength(2);

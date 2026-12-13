@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { showKeys } from './support';
+import { openSource, showKeys } from './support';
 
 test('window gestures, multiline messages, and shortcuts reach the relay', async ({page}) => {
  const received: any[] = [];
@@ -16,7 +16,7 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
   });
  });
  await page.goto('/test/controls.html');
- await page.getByRole('button',{name:/Test editor/}).click();
+ await openSource(page,/Test editor/);
  const image=page.getByRole('img',{name:'Shared application window'});
  await expect(image).toBeVisible();
  await image.click({position:{x:60,y:80}});
@@ -35,7 +35,7 @@ test('window gestures, multiline messages, and shortcuts reach the relay', async
  const text=page.getByRole('textbox',{name:'Text for application'});
  await text.fill('First instruction\nSecond instruction');
  await page.getByRole('checkbox',{name:'Press Enter after typing'}).uncheck();
- await page.getByRole('button',{name:'Send ↵',exact:true}).click();
+ await page.getByRole('button',{name:'Send',exact:true}).click();
  await expect.poll(()=>received.at(-1)?.type).toBe('input');
  expect(received.at(-1)).toMatchObject({text:'First instruction\nSecond instruction',enter:false});
  await showKeys(page);

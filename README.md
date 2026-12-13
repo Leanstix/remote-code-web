@@ -46,7 +46,7 @@ See the [shared test catalogue and pending device/desktop acceptance cases](http
 
 ## License
 
-License selection is pending. No open-source license has been granted yet.
+MIT. See [LICENSE](LICENSE).
 
 ## Application controls
 

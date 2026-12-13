@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import { showKeys, status } from './support';
+import { openSource, showKeys, status } from './support';
 const imageData='/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9PjsBCgsLDg0OHBAQHDsoIig7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O//AABEIAAEAAQMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APZqAP8A/9k=';
 const source={id:'window-a',deviceId:'office',deviceName:'Office',name:'Editor A',kind:'window',interactive:true};
 const alternate={...source,id:'window-b',name:'Editor B'};
@@ -16,7 +16,7 @@ async function fixture(page:Page,readonly=false){
   });
  });
  await page.goto('/test/controls.html');
- const select=async(name='Editor A')=>{const back=page.getByRole('button',{name:'Back to shared list'});if(await back.isVisible())await back.click();await page.getByRole('button',{name:new RegExp(`^${name}`)}).click();};
+ const select=(name='Editor A')=>openSource(page,new RegExp(`^${name}`));
  await select();await expect(page.getByRole('img',{name:'Shared application window'})).toBeVisible();
  if(!readonly)await showKeys(page);
  return {sent,sources,frame,select,send:(message:object)=>socket.send(JSON.stringify(message)),raw:(message:string)=>socket.send(message),close:(code:number)=>socket.close({code}),hold:()=>{autoSubscribe=false;},get connections(){return count;}};
@@ -36,7 +36,7 @@ test('WEB-PENDING only the matching acknowledgment releases the next input, and 
 
 test('WEB-ACCESS read-only windows disable all application input',async({page})=>{
  const f=await fixture(page,true);const image=page.getByRole('img',{name:'Shared application window'});
- await expect(key(page)).toHaveCount(0);await expect(page.getByRole('textbox')).toHaveCount(0);await expect(page.getByText(/View only\. Share it again/)).toBeVisible();
+ await expect(key(page)).toHaveCount(0);await expect(page.getByRole('textbox')).toHaveCount(0);await expect(page.getByText(/You can watch this but not type in it/)).toBeVisible();
  await image.click();await page.keyboard.type('ls');await image.hover();await page.mouse.wheel(0,120);
  expect(f.sent.filter(m=>['pointer','key','scroll','drag','input'].includes(m.type))).toHaveLength(0);
 });
@@ -72,20 +72,20 @@ test('WEB-DRAG a gesture leaving the image is cancelled without native input',as
 
 test('WEB-RECONNECT reconnects and resubscribes without resending uncertain input',async({page})=>{
  await page.clock.install();const f=await fixture(page);await key(page).click();f.close(1011);
- await expect(status(page, /Disconnected · reconnecting/)).toBeVisible();await expect(key(page)).toHaveCount(0);
+ await expect(status(page, /Connection lost, reconnecting/)).toBeVisible();await expect(key(page)).toHaveCount(0);
  await page.clock.runFor(3000);await expect.poll(()=>f.connections).toBe(2);await expect(key(page)).toBeEnabled();
  expect(f.sent.filter(m=>m.type==='key')).toHaveLength(1);
 });
 
 test('WEB-REVOKE policy rejection requires sign-in without reconnect attempts',async({page})=>{
  await page.clock.install();const f=await fixture(page);f.close(1008);
- await expect(status(page, 'Sign in again to reconnect')).toBeVisible();await page.clock.runFor(30_000);
+ await expect(status(page, /Sign in again to reconnect/)).toBeVisible();await page.clock.runFor(30_000);
  expect(f.connections).toBe(1);await expect(key(page)).toHaveCount(0);
 });
 for(const [index,malformed] of ['{bad','null','[]',JSON.stringify({type:'sources',sources:null}),JSON.stringify({type:'sources',sources:[null]}),JSON.stringify({type:'sources',sources:[{...source,keepUnlocked:'yes'}]}),JSON.stringify({type:'ready',protocolVersion:2}),JSON.stringify({type:'ready',protocolVersion:1,inputInterval:60_000}),JSON.stringify({type:'frame',sourceId:source.id,frameId:1,width:0,height:100,jpeg:imageData}),JSON.stringify({type:'screen',sourceId:source.id,text:{unsafe:true}}),JSON.stringify({type:'result',requestId:'r',ok:'yes'})].entries()){
  test(`WEB-PROTOCOL malformed data fails closed case ${index+1}`,async({page})=>{
   await page.clock.install();const errors:Error[]=[];page.on('pageerror',error=>errors.push(error));const f=await fixture(page);
-  f.raw(malformed);await expect(status(page, /Relay protocol error/)).toBeVisible();await page.clock.runFor(30_000);
+  f.raw(malformed);await expect(status(page, /The connection stopped working/)).toBeVisible();await page.clock.runFor(30_000);
   await expect(key(page)).toHaveCount(0);expect(f.connections).toBe(1);expect(errors).toHaveLength(0);
  });
 }
@@ -110,5 +110,5 @@ test('WEB-FRAME a drag keeps its original image reference when newer frames arri
 test('WEB-INVENTORY accepts aggregated source lists from several paired workstations',async({page})=>{
  const f=await fixture(page);const back=page.getByRole('button',{name:'Back to shared list'});if(await back.isVisible())await back.click();
  f.send({type:'sources',sources:Array.from({length:64},(_,i)=>({...source,id:`window-${i%32}`,deviceId:`device-${Math.floor(i/32)}`,name:`Editor ${i}`}))});
- await expect(page.getByRole('button',{name:/Editor 63/})).toBeVisible();await expect(page.getByText(/Relay protocol error/)).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/Editor 63/}).last()).toBeVisible();await expect(page.getByText(/The connection stopped working/)).toHaveCount(0);
 });

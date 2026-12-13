@@ -1,0 +1,14 @@
+{
+  "name": "Remote Code",
+  "short_name": "Remote Code",
+  "description": "See and steer the terminals, windows and AI assistants on your own computer.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#2435CC",
+  "theme_color": "#2435CC",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

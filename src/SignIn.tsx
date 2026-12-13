@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Session } from './api';
+import { Logo } from './icons';
+import { follow, navigate } from './path';
+import { PhoneArt } from './PhoneArt';
 
-export function SignIn({ onSession }: { onSession: (value: Session) => void }) {
-  const [register, setRegister] = useState(false);
+export function SignIn({ register, onSession }: { register: boolean; onSession: (value: Session) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -15,23 +17,20 @@ export function SignIn({ onSession }: { onSession: (value: Session) => void }) {
     } catch (error) { setError((error as Error).message); }
     finally { setBusy(false); }
   }
-  return <main className="auth-layout">
-    <section className="intro"><a className="brand" href="/">Remote Code</a>
-      <h1>Your workstation.<br/>Within reach.</h1>
-      <p>Follow your terminal. Answer your coding assistant.<br/>Keep things moving from wherever you are.</p>
-      <a href="https://github.com/Leanstix/remote-code-agent">Follow development on GitHub →</a>
-    </section>
-    <form className="card auth-card" onSubmit={submit}>
-      <h2>{register ? 'Create your account' : 'Welcome back'}</h2>
-      <p>Connect to your shared workstations.</p>
-      <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-      <label>Password<input name="password" type="password" minLength={12} maxLength={256}
+  return <div className="auth">
+    <section className="auth-art"><a className="brand" {...follow('/')}><Logo size={26} />Remote Code</a>
+      <p className="auth-line">Your workstation,<br />within reach</p><PhoneArt /></section>
+    <main><form onSubmit={submit}>
+      <a className="brand auth-brand" {...follow('/')}><Logo size={26} tone="var(--brand)" />Remote Code</a>
+      <h1>{register ? 'Create your account' : 'Sign in'}</h1>
+      <label>Email<input className="field" name="email" type="email" autoComplete="email" required /></label>
+      <label>Password<input className="field" name="password" type="password" minLength={12} maxLength={256}
         autoComplete={register ? 'new-password' : 'current-password'} required /></label>
-      {register && <small>Use at least 12 characters.</small>}
+      {register && <p className="hint">Use at least 12 characters. There is no password reset yet, so keep it somewhere safe.</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Connecting…' : register ? 'Create account' : 'Sign in'} →</button>
-      <button type="button" className="text-button" onClick={() => { setRegister(!register); setError(''); }}>
-        {register ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
-    </form>
-  </main>;
+      <button className="b main" disabled={busy}>{busy ? 'One moment…' : register ? 'Create account' : 'Sign in'}</button>
+      <button type="button" className="b plain" onClick={() => { setError(''); navigate(register ? '/sign-in' : '/create-account', true); }}>
+        {register ? 'I already have an account' : 'Create an account'}</button>
+    </form></main>
+  </div>;
 }

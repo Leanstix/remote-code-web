@@ -1,34 +1,39 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { Icon } from './icons';
+import { Dialog } from './ui';
 
-const keys = ['Enter', 'Escape', 'Tab', 'Space', 'Backspace', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown',
-  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`), ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
+export const specialKeys = ['Enter', 'Escape', 'Tab', 'Space', 'Backspace', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown', 'Up', 'Down', 'Left', 'Right',
+  ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`)];
+const names: Record<string, string> = { Escape: 'Esc', PageUp: 'Page Up', PageDown: 'Page Down', Up: '↑', Down: '↓', Left: '←', Right: '→' };
 const modifierLabels = [['Primary', 'Ctrl / ⌘'], ['Control', 'Ctrl'], ['Alt', 'Alt'], ['Shift', 'Shift'], ['Meta', '⌘ / Win']];
-const navigation = [['Enter', 'Enter ↵'], ['Escape', 'Esc'], ['Up', '↑'], ['Down', '↓'], ['Tab', 'Tab'], ['Left', '←'], ['Right', '→'], ['Space', 'Space']];
+const navigation = [['Enter', 'Enter'], ['Escape', 'Esc'], ['Up', '↑'], ['Down', '↓'], ['Left', '←'], ['Right', '→'], ['Tab', 'Tab'], ['Space', 'Space'], ['Backspace', '⌫']];
 const quick: [string, string, string[]][] = [['Select all', 'A', ['Primary']], ['Copy', 'C', ['Primary']], ['Paste', 'V', ['Primary']],
   ['Undo', 'Z', ['Primary']], ['Save', 'S', ['Primary']], ['Find', 'F', ['Primary']], ['Command palette', 'P', ['Primary', 'Shift']]];
 
-type Props = { enabled: boolean; terminal: boolean; onKey(key: string, modifiers?: string[]): void };
-export function Shortcuts({ enabled, terminal, onKey }: Props) {
+type Props = { terminal: boolean; onKey(key: string, modifiers?: string[]): void };
+export function Shortcuts({ terminal, onKey }: Props) {
   const [custom, setCustom] = useState(false);
-  const [key, setKey] = useState('A');
-  const [modifiers, setModifiers] = useState(['Primary']);
-  function submit(event: FormEvent) { event.preventDefault(); onKey(key, modifiers); }
-  function toggle(value: string) {
-    setModifiers(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
-  }
-  return <div className="keys">
-    <div className="key-strip" role="group" aria-label="Keys">
-      {navigation.map(([value, label]) => <button type="button" key={value} aria-label={value} disabled={!enabled} onClick={() => onKey(value)}>{label}</button>)}
-      <button type="button" aria-label={terminal ? 'Interrupt' : 'Ctrl+C'} disabled={!enabled} onClick={() => onKey('C-c')}>{terminal ? 'Interrupt' : 'Ctrl+C'}</button>
-      {!terminal && quick.map(([label, value, held]) => <button type="button" key={label} disabled={!enabled} onClick={() => onKey(value, held)}>{label}</button>)}
-      <button type="button" aria-expanded={custom} onClick={() => setCustom(value => !value)}>Other keys…</button>
-    </div>
-    {custom && <form onSubmit={submit} className="shortcut-form">
-      {modifierLabels.map(([value, label]) => <label key={value}>
-        <input type="checkbox" checked={modifiers.includes(value)} onChange={() => toggle(value)} />{label}</label>)}
-      <select aria-label="Shortcut key" value={key} onChange={event => setKey(event.target.value)}>
-        {keys.map(value => <option key={value}>{value}</option>)}</select>
-      <button type="submit" disabled={!enabled}>Send shortcut</button>
-    </form>}
+  return <div className="key-strip" role="group" aria-label="Keys">
+    {navigation.map(([value, label]) => <button type="button" className="b" key={value} aria-label={value} onClick={() => onKey(value)}>{label}</button>)}
+    <button type="button" className="b" aria-label={terminal ? 'Interrupt' : 'Ctrl+C'} onClick={() => onKey('C-c')}>Ctrl+C</button>
+    {!terminal && quick.map(([label, value, held]) => <button type="button" className="b" key={label} onClick={() => onKey(value, held)}>{label}</button>)}
+    <button type="button" className="b" onClick={() => setCustom(true)}><Icon name="keys" />More keys</button>
+    {custom && <Combination onKey={onKey} onClose={() => setCustom(false)} />}
   </div>;
+}
+
+function Combination({ onKey, onClose }: { onKey: Props['onKey']; onClose(): void }) {
+  const [key, setKey] = useState('P');
+  const [modifiers, setModifiers] = useState(['Primary', 'Shift']);
+  const toggle = (value: string) => setModifiers(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
+  const said = [...modifierLabels.filter(([value]) => modifiers.includes(value)).map(([, label]) => label), names[key] ?? key].join(' + ');
+  return <Dialog title="Send a key combination" onClose={onClose}>
+    <div><h3>Hold</h3><div className="row" role="group" aria-label="Hold">{modifierLabels.map(([value, label]) =>
+      <button type="button" className="b" key={value} aria-pressed={modifiers.includes(value)} onClick={() => toggle(value)}>{label}</button>)}</div></div>
+    <label>Then press a letter or number<input className="field letter" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={key.length === 1 ? key : ''}
+      onChange={event => { const typed = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-1); if (typed) setKey(typed); }} /></label>
+    <div><h3>Or another key</h3><div className="row" role="group" aria-label="Or another key">{specialKeys.map(value =>
+      <button type="button" className="b" key={value} aria-label={value} aria-pressed={key === value} onClick={() => setKey(value)}>{names[value] ?? value}</button>)}</div></div>
+    <button type="button" className="b main" onClick={() => onKey(key, modifierLabels.map(([value]) => value).filter(value => modifiers.includes(value)))}>Send {said}</button>
+  </Dialog>;
 }

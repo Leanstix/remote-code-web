@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { showKeys } from './support';
+import { openSource, showKeys } from './support';
 
 const imageData = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9PjsBCgsLDg0OHBAQHDsoIig7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O//AABEIAAEAAQMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APZqAP8A/9k=';
 const source = { id: 'window', deviceId: 'office', deviceName: 'Office', name: 'Editor', kind: 'window', interactive: true };
@@ -12,7 +12,7 @@ async function fixture(page: Page) {
     else { sent.push(message); reply({ type: 'result', requestId: message.requestId, ok: true }); }
   }));
   await page.goto('/test/controls.html');
-  await page.getByRole('button', { name: /Editor/ }).click();
+  await openSource(page, /Editor/);
   await expect(page.getByRole('img', { name: 'Shared application window' })).toBeVisible();
   return sent;
 }
@@ -31,8 +31,11 @@ test('SHORTCUT-QUICK every quick action sends its documented combination', async
 test('SHORTCUT-KEYS every offered key is one the relay accepts', async ({ page }) => {
   await fixture(page);
   await showKeys(page);
-  await page.getByRole('button', { name: 'Other keys…' }).click();
-  const offered = await page.getByRole('combobox', { name: 'Shortcut key' }).locator('option').allTextContents();
+  await page.getByRole('button', { name: 'More keys' }).click();
+  const offered = await page.getByRole('group', { name: 'Or another key' }).getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')!));
+  const letter = page.getByRole('textbox', { name: 'Then press a letter or number' });
+  await letter.fill('é'); await expect(letter).toHaveValue('P');
+  await letter.fill('P7'); await expect(page.getByRole('button', { name: /^Send Ctrl .* 7$/ })).toBeVisible();
   const accepted = ['Enter', 'Escape', 'Up', 'Down', 'Left', 'Right', 'Tab', 'Space', 'Backspace', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown',
     ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`), ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
   expect(offered.filter(key => !accepted.includes(key))).toEqual([]);
@@ -42,10 +45,10 @@ test('SHORTCUT-KEYS every offered key is one the relay accepts', async ({ page }
 test('SHORTCUT-CUSTOM selected modifiers are combined and can be removed', async ({ page }) => {
   const sent = await fixture(page);
   await showKeys(page);
-  await page.getByRole('button', { name: 'Other keys…' }).click();
-  await page.getByRole('combobox', { name: 'Shortcut key' }).selectOption('F5');
-  for (const name of ['Ctrl / ⌘', 'Ctrl', 'Alt']) await page.getByRole('checkbox', { name, exact: true }).click();
-  await page.getByRole('button', { name: 'Send shortcut' }).click();
+  await page.getByRole('button', { name: 'More keys' }).click();
+  await page.getByRole('button', { name: 'F5', exact: true }).click();
+  for (const name of ['Ctrl / ⌘', 'Shift', 'Ctrl', 'Alt']) await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Send Ctrl + Alt + F5' }).click();
   await expect.poll(() => sent.at(-1)).toMatchObject({ key: 'F5', modifiers: ['Control', 'Alt'] });
 });
 
