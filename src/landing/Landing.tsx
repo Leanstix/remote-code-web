@@ -100,7 +100,7 @@ export default function Landing({ signedIn }: { signedIn: boolean }) {
         <ul className="repos">{repositories.map(repository => <li key={repository.name}><a href={repository.url}><Icon name={parts[repository.name]} size={26} /><strong>{repository.name}</strong><span>{repository.about}</span><Icon name="out" size={22} /></a></li>)}</ul>
         <div className="own"><h3>Run your own relay</h3><p>It needs Node.js 24. Put it behind HTTPS, then pair your computers with its address.</p><Command>{`git clone ${repositories[4].url}.git\ncd remote-code-server\nnpm ci && npm run build && npm start`}</Command></div></section>
 
-      <section className="maker" id="developer" aria-labelledby="maker-title"><div className="band maker-grid"><img className="portrait" src={developer.portrait} width="1227" height="1282" alt={`Professional portrait of ${developer.name}`} loading="lazy" />
+      <section className="maker" id="developer" aria-labelledby="maker-title"><div className="band maker-grid"><img className="portrait" src={developer.portrait} width="1084" height="1450" alt={`Professional portrait of ${developer.name}`} loading="lazy" />
         <div><h2 id="maker-title">The developer</h2><p className="maker-name">{developer.name}</p><p className="hint">{developer.role}, {developer.place}</p>{developer.about.map(text => <p key={text}>{text}</p>)}
           <ul className="maker-works">{developer.works.map(work => <li key={work}>{work}</li>)}</ul>
           <div className="row">{developer.links.map(link => <a key={link.name} className="b" href={link.url} rel="me">{link.name}<Icon name="out" size={18} /></a>)}</div></div></div></section>
