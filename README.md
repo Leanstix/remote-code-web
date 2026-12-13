@@ -4,7 +4,7 @@ The landing page and the web app of Remote Code, which lets you leave the desk w
 
 ## What it does
 
-- **Landing page** at `/`: what Remote Code is, how to set it up, downloads, and links to every repository.
+- **Landing page** at `/`: what Remote Code is, how to set it up, downloads, and links to every repository. Its story, a day away from the desk, is a small 3D town drawn with three.js in `src/landing/day`. Words and phone screens are in `story.ts`, movement and camera in `film.ts`, buildings in `town.ts`. Visitors who prefer less motion or have no graphics chip get the pictures in `public/day` instead.
 - **Home**: everything your assistants are waiting for, with buttons to answer, and everything that is shared now.
 - **AI workspaces**: start or continue Claude Code and Codex conversations, approve or decline, answer questions, and stop a response.
 - **Terminals and app windows**: watch them live, type, click, scroll, drag and zoom.

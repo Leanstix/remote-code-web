@@ -51,11 +51,40 @@ test('LANDING leads to the accounts, the repositories and back', async ({ page, 
   await page.goto('/nowhere'); await expect(page).toHaveURL(/:4176\/$/);
 });
 
+const moments = ['He hands it over and leaves', 'It asks. He taps.', 'The office calls', 'Dinner goes on', 'He looks for himself', 'Home, and it is all there'];
 test('LANDING the story stands still for people who prefer less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  for (const title of ['Start something and go', 'It asks, you answer on the bus', 'It is finished when you are back']) await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  expect(await page.locator('#a-day-away').evaluate(element => element.getBoundingClientRect().height < innerHeight * 3)).toBe(true);
+  for (const title of moments) await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await page.locator('#a-day-away img').last().scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('#a-day-away img').last().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('#a-day-away canvas')).toHaveCount(0);
+});
+
+// Lets the page believe in fast graphics, so the story runs whatever the test machine has.
+const graphics = () => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind === 'webgl2' ? { getExtension: () => null } : (real as (...all: unknown[]) => unknown).call(this, kind, ...rest); } as typeof real; };
+test('LANDING the story follows the scroll, jumps to a moment and can be skipped', async ({ page }) => {
+  await page.addInitScript(graphics);
+  await page.route('**/day/film*', route => route.fulfill({ contentType: 'text/javascript', body: `export const makeFilm = async (canvas, onFrame) => { const heads = { hero: [200, 300], friend: [260, 300] }, go = moment => onFrame(moment, heads); return { aim: go, jump: go, shift() {}, play() {}, resize() {}, dispose() {} }; };` }));
+  await page.goto('/');
+  const story = page.locator('#a-day-away'), phone = story.locator('.day-phone');
+  await expect(story.locator('.day-view')).toHaveClass(/ready/, { timeout: 10000 });
+  const jump = async (name: string, title: string) => { await story.getByRole('button', { name }).click(); await expect(story.locator('.day-beat.on')).toContainText(title, { timeout: 8000 }); };
+  await story.scrollIntoViewIfNeeded();
+  await jump('09:20, On the bus', 'It asks. He taps.'); await expect(phone).toHaveClass(/out/); await expect(phone).toContainText('Which products should come first?');
+  await jump('17:50, Dinner', 'Dinner goes on'); await expect(phone).toContainText('npm run deploy');
+  await jump('18:45, By the sea', 'He looks for himself'); await expect(phone).toContainText('20% off everything');
+  await jump('20:10, Home again', 'Home, and it is all there'); await expect(phone).not.toHaveClass(/out/);
+  await story.getByRole('link', { name: 'Skip the story' }).click();
+  await expect(page.locator('#what-it-does')).toBeInViewport();
+});
+
+test('LANDING the story becomes pictures when the 3D part cannot be loaded', async ({ page }) => {
+  await page.addInitScript(graphics);
+  await page.route('**/day/film*', route => route.abort());
+  await page.goto('/');
+  await expect(page.locator('.day-album img')).toHaveCount(8, { timeout: 10000 });
+  for (const title of moments) await expect(page.getByRole('heading', { name: title })).toBeVisible();
 });
 
 for (const width of [320, 390, 700, 1000, 1280, 1920]) test(`LANDING nothing is cut off at ${width} wide`, async ({ page }) => {
