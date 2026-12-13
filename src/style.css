@@ -240,6 +240,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .feedback .slow { animation: late 0.6s step-end; }
 .feedback.failed { background: #3a241d; color: #ffcdbf; }
 .feedback.failed span { padding: 10px 16px; }
+.window-feedback { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); pointer-events: none; }
+.window-feedback span { padding: 8px 12px; background: #141f1cee; border-radius: 6px; }
+.window-feedback.failed { border-radius: 6px; }
+.window-feedback.failed span { background: none; }
 @keyframes brief { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes late { 0% { opacity: 0; } 100% { opacity: 1; } }
 

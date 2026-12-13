@@ -16,6 +16,7 @@ export function Workspace({ token, account, home }: Props) {
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const [typing, setTyping] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const windowFocus = useRef<HTMLDivElement>(null);
   const output = useRef<HTMLPreElement>(null);
   const following = useRef(true);
   const windowSelected = selected?.kind === 'window';
@@ -71,17 +72,20 @@ export function Workspace({ token, account, home }: Props) {
         {document.fullscreenEnabled && <button type="button" className="mouse-only" onClick={() => void (document.fullscreenElement
           ? document.exitFullscreen() : stage.current?.requestFullscreen())}>Full screen</button>}
       </header>
-      <div className={typing ? 'stage typing' : 'stage'}>
-        {windowSelected ? <div className="window-focus" {...capture} role="application" aria-label="Shared window. Type here to type in the app. Shift+Escape leaves.">
+      <div className={typing && !windowSelected ? 'stage typing' : 'stage'}>
+        {windowSelected ? <div ref={windowFocus} className="window-focus" {...capture} role="application" aria-label="Shared window. Type here to type in the app. Shift+Escape leaves.">
           <WindowView key={selected.deviceId + selected.id} frame={relay.frame} interactive={interactive} toolbar={toolbar}
-            onPointer={relay.pointer} onScroll={relay.scroll} onDrag={relay.drag} /></div>
+            onPointer={(x, y, button, frameId) => {
+              if (relay.pointer(x, y, button, frameId)) windowFocus.current?.focus({ preventScroll: true });
+            }} onScroll={relay.scroll} onDrag={relay.drag} /></div>
           : <pre ref={output} aria-label="Terminal output" {...capture} onScroll={event => {
             const element = event.currentTarget;
             following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
           }}>{relay.text || 'Waiting for terminal output…'}</pre>}
-        {typing && <span className="typing-hint">Typing goes straight to the {windowSelected ? 'window' : 'terminal'}</span>}
+        {typing && !windowSelected && <span className="typing-hint">Typing goes straight to the terminal</span>}
+        {windowSelected && <Feedback text={relay.notice} failed={relay.failed} pending={false} inWindow />}
       </div>
-      <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />
+      {!windowSelected && <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />}
       {interactive && keys && <Shortcuts enabled terminal={!windowSelected} onKey={relay.pressKey} />}
       {relay.ready && !interactive ? <p className="view-only">View only. Share it again with --interactive to type and click.</p>
         : <form className="composer" onSubmit={submit}>
@@ -106,8 +110,8 @@ export function Workspace({ token, account, home }: Props) {
   </div>;
 }
 
-function Feedback({ text, failed, pending }: { text: string; failed: boolean; pending: boolean }) {
-  return <div className={failed ? 'feedback failed' : 'feedback'} role="status">
+function Feedback({ text, failed, pending, inWindow }: { text: string; failed: boolean; pending: boolean; inWindow?: boolean }) {
+  return <div className={`feedback${failed ? ' failed' : ''}${inWindow ? ' window-feedback' : ''}`} role="status">
     {text ? <span key={text} className={failed ? '' : text.length > 40 ? 'brief long' : 'brief'}>{text}</span> : pending ? <span className="slow">Sending…</span> : null}
   </div>;
 }

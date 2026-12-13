@@ -8,7 +8,7 @@ type Props = {
   interactive: boolean;
   // Where the view buttons go; without it they float over the picture, as on phones.
   toolbar?: HTMLElement | null;
-  onPointer(x: number, y: number, button: 'left' | 'right'): void;
+  onPointer(x: number, y: number, button: 'left' | 'right', frameId: number): void;
   onScroll(x: number, y: number, deltaX: number, deltaY: number): void;
   onDrag(points: Point[], durationMs: number, frameId: number): void;
 };
@@ -91,7 +91,7 @@ export function WindowView({ frame, interactive, toolbar, onPointer, onScroll, o
       current.hold = setTimeout(() => {
         if (gesture.current !== current || current.kind !== 'press') return;
         current.kind = 'done'; const spot = current.points[0];
-        if (inside(spot)) { navigator.vibrate?.(15); onPointer(spot.x, spot.y, 'right'); }
+        if (inside(spot)) { navigator.vibrate?.(15); onPointer(spot.x, spot.y, 'right', current.frameId); }
       }, 500);
     }
   }
@@ -149,7 +149,7 @@ export function WindowView({ frame, interactive, toolbar, onPointer, onScroll, o
     if (!current) return;
     if (current.kind === 'pinch') { if (fingers.current.size === 0) cancel(); return; }
     cancel();
-    if (current.kind === 'press' && interactive && !current.outside) onPointer(current.points[0].x, current.points[0].y, 'left');
+    if (current.kind === 'press' && interactive && !current.outside) onPointer(current.points[0].x, current.points[0].y, 'left', current.frameId);
     if (current.kind !== 'drag') return;
     if (current.outside) { setNotice('Drag cancelled outside the shared window.'); return; }
     if (current.points.length > 1) onDrag(current.points, Math.max(100, Math.min(3000, Date.now() - current.started)), current.frameId);
@@ -172,7 +172,7 @@ export function WindowView({ frame, interactive, toolbar, onPointer, onScroll, o
         event.preventDefault();
         // Touch screens report a long press here too; it is already handled above.
         if (!frame || !interactive || moving || touch || gesture.current) return;
-        const spot = locate(at(event)); if (inside(spot)) onPointer(spot.x, spot.y, 'right');
+        const spot = locate(at(event)); if (inside(spot)) onPointer(spot.x, spot.y, 'right', frame.frameId);
       }}>
       {frame ? <img src={`data:image/jpeg;base64,${frame.jpeg}`} alt="Shared application window" draggable={false}
         style={{ width: size.width, height: size.height, transform: `translate(${shown.x}px, ${shown.y}px)` }} />

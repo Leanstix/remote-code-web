@@ -79,6 +79,23 @@ test('LIVE-FAILURE a refused click drops the typing meant for it and says why', 
   expect(f.sent).toHaveLength(1);
 });
 
+test('WINDOW a slow click keeps the picture in place and a following drag is delivered', async ({ page }) => {
+  const f = await fixture(page); f.state.answer = false;
+  const bounds = (await image(page).boundingBox())!;
+  await image(page).click();
+  await expect.poll(() => f.sent.length).toBe(1);
+  expect(await image(page).boundingBox()).toEqual(bounds);
+
+  await page.mouse.move(bounds.x + 40, bounds.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 100, bounds.y + 100, { steps: 4 });
+  await page.mouse.up();
+  expect(f.sent).toHaveLength(1);
+  f.settle();
+  await expect.poll(() => f.sent.at(-1)?.type).toBe('drag');
+  expect(f.sent[1].frameId).toBe(3);
+});
+
 test('LIVE-REPEAT a held key stops soon after release on a slow link', async ({ page }) => {
   const f = await fixture(page); f.state.answer = false;
   await image(page).click();
