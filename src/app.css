@@ -176,6 +176,11 @@
 .composer { display: flex; align-items: flex-end; gap: 10px; }
 .composer textarea { flex: 1; width: auto; line-height: 1.5; resize: none; field-sizing: content; max-height: 168px; }
 .composer .b { min-height: 48px; }
+.settings { display: flex; gap: 2px; min-width: 0; margin: -6px -8px -10px; }
+.settings > .b { min-width: 0; min-height: 44px; padding: 0 8px; gap: 7px; font-size: 15px; color: var(--mute); }
+.settings > .b:hover { color: var(--ink); }
+.settings > .b .icon { flex: none; }
+.settings > .b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .check { flex: none; flex-direction: row; align-items: center; min-height: 48px; font-weight: 400; white-space: nowrap; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
 .live { font-weight: 400; display: block; color: var(--mute); }

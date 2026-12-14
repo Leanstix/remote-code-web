@@ -59,3 +59,46 @@ test('one AI workspace starts either provider remotely and keeps conversations s
  expect(commands).toEqual(['/new claude','/new codex','/open claude previous']);
  expect(prompts).toEqual([{sourceId:'claude-1',text:'Continue Claude'}]);
 });
+
+test('permissions, model and reasoning are changed from the conversation', async ({ page }) => {
+  const inputs: string[] = [], errors: string[] = [];
+  let refuse = false;
+  const source = { id: 'chat', deviceId: 'device', deviceName: 'Laptop', name: 'Claude · Task', kind: 'chat', provider: 'claude', status: 'ready', interactive: true, settings: [
+    { id: 'permissions', value: 'default', options: [{ value: 'default', label: 'Ask first', about: 'Asks before it runs commands or changes files.' }, { value: 'auto', label: 'Auto', about: 'Works without asking.' }] },
+    { id: 'model', value: 'opus', options: [{ value: 'opus', label: 'Opus 5.5' }, { value: 'haiku', label: 'Haiku 4.5' }] },
+    { id: 'effort', options: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }] }] as any[] };
+  let update = (_: object) => {};
+  page.on('pageerror', error => errors.push(error.message));
+  await page.routeWebSocket('**/v1/connect', socket => { update = value => socket.send(JSON.stringify(value)); socket.onMessage(raw => {
+    const message = JSON.parse(String(raw)), send = update;
+    if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources: [source] }); }
+    if (message.type === 'subscribe') { send({ type: 'subscribed', deviceId: 'device', sourceId: 'chat' }); send({ type: 'screen', sourceId: 'chat', text: 'Hello', messages: [{ who: 'assistant', text: 'Hello' }] }); }
+    if (message.type !== 'input') return;
+    inputs.push(message.text);
+    if (refuse) { send({ type: 'result', requestId: message.requestId, ok: false, error: 'Claude Code does not offer that.' }); return; }
+    const [, id, value] = message.text.split(' ');
+    source.settings = source.settings.map(item => item.id === id ? { ...item, value } : item);
+    send({ type: 'result', requestId: message.requestId, ok: true }); send({ type: 'sources', sources: [source] });
+  }); });
+  await page.goto('/test/controls.html'); await openSource(page, /^Claude · Task/);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('Reasoning: set on the computer')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Message to AI session' }).fill('Unsent words');
+  await button('Permissions: Ask first').click();
+  const dialog = page.getByRole('dialog', { name: 'What it may do without asking' });
+  await expect(dialog.getByRole('button', { name: /^Ask first/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog).toContainText('Laptop remembers this for the project.');
+  await dialog.getByRole('button', { name: /^Ask first/ }).click(); await expect(dialog).toHaveCount(0); expect(inputs).toEqual([]);
+  await button('Permissions: Ask first').click(); await dialog.getByRole('button', { name: /^Auto/ }).click();
+  await expect(button('Permissions: Auto')).toBeVisible(); await expect(page.getByText('Permissions: Auto.')).toBeVisible();
+  await button('Model: Opus 5.5').click(); await page.getByRole('button', { name: 'Haiku 4.5', exact: true }).click(); await expect(button('Model: Haiku 4.5')).toBeVisible();
+  refuse = true;
+  await button('Reasoning: set on the computer').click(); await page.getByRole('button', { name: 'High', exact: true }).click();
+  await expect(page.getByText('Claude Code does not offer that.')).toBeVisible(); await expect(button('Reasoning: set on the computer')).toBeVisible();
+  expect(inputs).toEqual(['/set permissions auto', '/set model haiku', '/set effort high']);
+  await expect(page.getByRole('textbox', { name: 'Message to AI session' })).toHaveValue('Unsent words');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  update({ type: 'sources', sources: [{ ...source, settings: undefined }] }); await expect(page.getByRole('group', { name: 'Assistant settings' })).toHaveCount(0);
+  update({ type: 'sources', sources: [{ ...source, interactive: false }] }); await expect(page.getByText('You can watch this')).toBeVisible(); await expect(page.getByRole('group', { name: 'Assistant settings' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

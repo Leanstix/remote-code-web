@@ -4,6 +4,7 @@ import { kindOf } from './Home';
 import { Icon } from './icons';
 import { readKey } from './keyboard';
 import { LiveKeys } from './LiveKeys';
+import { Settings } from './Settings';
 import { Shortcuts } from './Shortcuts';
 import { Choice, Dialog, touchScreen } from './ui';
 import { WindowView } from './WindowView';
@@ -90,7 +91,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
       {workspace && <aside className="list-side"><Conversations relay={relay} workspace={workspace} /></aside>}
       {selected.aiWorkspace ? <div className="pick-one">{relay.pending ? <p className="working"><span className="cursor" />Opening the conversation</p>
         : <><h2>Choose a conversation</h2><p>Continue one from the list, or start a new one. It runs in this project on {selected.deviceName}.</p></>}{feedback}</div>
-        : <Transcript relay={relay} source={selected} composer={<>{feedback}{ready && !interactive ? <WatchOnly source={selected} onShare={onShare} /> : composer}</>} />}
+        : <Transcript relay={relay} source={selected} composer={<>{feedback}{ready && !interactive ? <WatchOnly source={selected} onShare={onShare} /> : <>{composer}<Settings relay={relay} source={selected} /></>}</>} />}
       {list && workspace && <Dialog title="Conversations" onClose={() => setList(false)}><Conversations relay={relay} workspace={workspace} onPick={() => setList(false)} /></Dialog>}
     </div> : <>
       <div className={typing ? 'stage typing' : 'stage'}>

@@ -8,6 +8,7 @@ const paths = {
   refresh: 'M20 5v5h-5M4 19v-5h5M19 10a7.5 7.5 0 00-13-3M5 14a7.5 7.5 0 0013 3', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   mail: 'M3 6h18v12H3zM3 7l9 7 9-7', phone: 'M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14',
   menu: 'M4 7h16M4 12h16M4 17h16', out: 'M7 17L17 7M9 7h8v8',
+  shield: 'M12 3l7 2.5V11c0 5-3 8-7 10-4-2-7-5-7-10V5.5z', chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', depth: 'M5 19v-4M12 19V10M19 19V5',
 };
 export type IconName = keyof typeof paths;
 export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) =>
