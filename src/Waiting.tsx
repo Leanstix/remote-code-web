@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Icon } from './icons';
 import { keyOf, type Reply, type SharedSource, type Waiting } from './useRelay';
 
 type Respond = (source: SharedSource, waitingId: string, reply: Reply) => Promise<string>;
@@ -11,11 +12,12 @@ export function WaitingCard({ source, item, respond, inside, children }: { sourc
   const questions = item.questions ?? [];
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [written, setWritten] = useState<Record<string, string>>({});
-  const [own, setOwn] = useState(false);
+  const [own, setOwn] = useState<string[]>([]);
   const [state, setState] = useState<'' | 'sending' | 'sent'>('');
   const [error, setError] = useState('');
+  const names = useId();
   // One question with one answer is settled by a single press.
-  const direct = questions.length === 1 && !questions[0].many && questions[0].options.length > 0 && !own;
+  const direct = questions.length === 1 && !questions[0].many && questions[0].options.length > 0 && !own.length;
   async function reply(value: Reply) {
     setState('sending'); setError('');
     const failed = await respond(source, item.id, value);
@@ -43,15 +45,19 @@ export function WaitingCard({ source, item, respond, inside, children }: { sourc
       <div className="row"><button type="button" className="b main" disabled={disabled} onClick={() => void reply('approve')}>Approve</button>
         <button type="button" className="b" disabled={disabled} onClick={() => void reply('decline')}>Decline</button>{children}</div>
     </> : <form onSubmit={(event: FormEvent) => { event.preventDefault(); if (complete) void reply(answers()); }}>
-      {questions.map(question => <fieldset key={question.id} disabled={disabled}><legend>{question.question}</legend>
+      {questions.map((question, number) => <fieldset key={question.id} disabled={disabled}><legend>{question.full ?? question.question}</legend>
         {question.many && <p className="hint">Choose as many as you like.</p>}
-        <div className="row">{question.options.map(option => <button type="button" className="b" key={option}
-          aria-pressed={direct ? undefined : !!chosen[question.id]?.includes(option)} onClick={() => choose(question.id, option, question.many)}>{option}</button>)}</div>
-        {(own || !question.options.length) && <input className="field" aria-label={`Your answer to: ${question.question}`} maxLength={2000} placeholder="Your answer" value={written[question.id] ?? ''}
+        {question.options.length > 0 && <div className={question.about ? question.about.some(one => one.preview) ? 'choices wide' : 'choices' : 'row'}>{question.options.map((option, index) => {
+          const { text, preview } = question.about?.[index] ?? {}, note = `${names}-${number}-${index}`;
+          const button = <button type="button" className="b" key={option} aria-label={text ? option : undefined} aria-describedby={text ? note : undefined}
+            aria-pressed={direct ? undefined : !!chosen[question.id]?.includes(option)} onClick={() => choose(question.id, option, question.many)}>{text ? <span><strong>{option}</strong><small id={note}>{text}</small></span> : option}</button>;
+          return preview ? <div className="choice" key={option}>{button}<pre tabIndex={0} aria-label={`Preview of ${option}`}>{preview}</pre></div> : button;
+        })}</div>}
+        {question.options.length > 0 && !own.includes(question.id) && <button type="button" className="b plain own" onClick={() => setOwn(all => [...all, question.id])}><Icon name="edit" size={18} />Write my own answer</button>}
+        {(own.includes(question.id) || !question.options.length) && <input className="field" autoFocus={own.at(-1) === question.id} aria-label={`Your answer to: ${question.question}`} maxLength={2000} placeholder="Your answer" value={written[question.id] ?? ''}
           onChange={event => { const text = event.target.value; setWritten(all => ({ ...all, [question.id]: text })); if (!question.many) setChosen(all => ({ ...all, [question.id]: [] })); }} />}
       </fieldset>)}
-      <div className="row">{!direct && <button className="b main" disabled={disabled || !complete}>Send answer</button>}
-        {!own && questions.some(question => question.options.length) && <button type="button" className="b" disabled={disabled} onClick={() => setOwn(true)}>Write my own answer</button>}{children}</div>
+      <div className="row">{!direct && <button className="b main" disabled={disabled || !complete}>Send answer</button>}{children}</div>
     </form>}
     <p className={error ? 'waiting-note failed' : 'waiting-note'} role="status">{error || (state === 'sending' ? 'Sending your answer…' : state === 'sent' ? 'Answered. Waiting for the assistant to go on.'
       : source.interactive ? '' : 'This was shared to watch only, so answer it on the computer.')}</p>

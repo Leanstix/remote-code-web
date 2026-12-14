@@ -75,6 +75,31 @@ test('HOME questions are answered with one press, several choices or own words',
   await expect.poll(() => f.sent.at(-1)).toMatchObject({ waitingId: 'q2', reply: { pages: ['Cart', 'Search'], when: ['Friday'] } });
 });
 
+test('HOME questions show what each choice means, its code as text, and their full length', async ({ page }) => {
+  const code = 'const wait = Math.min(30_000, 500 * 2 ** tries);\n<script>window.hacked = 1</script>';
+  const asked = { id: 'q3', kind: 'question', title: 'Which version?', questions: [
+    { id: 'Which version is right?', question: 'Which version… (shortened)', full: 'Which version is right, and stays under 30 seconds?', options: ['Version A', '<b>Version B</b>'], about: [{ text: 'Uses max' }, { text: 'Uses min', preview: code }] },
+    { id: 'when', question: 'When?', options: ['Now', 'Later'] }] };
+  const f = await fixture(page, { sources: [workspace, { ...chat, waiting: [asked] }] }), card = page.getByRole('region', { name: /needs your answer/ });
+  await expect(card.getByText('stays under 30 seconds?')).toBeVisible();
+  await expect(card.getByLabel('Preview of <b>Version B</b>')).toHaveText(code); expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
+  await expect(card.getByRole('button', { name: '<b>Version B</b>' })).toHaveAccessibleDescription('Uses min');
+  await card.getByRole('button', { name: '<b>Version B</b>' }).click();
+  // Each question has its own place to write, and writing in one leaves the others alone.
+  await card.getByRole('group', { name: 'When?' }).getByRole('button', { name: 'Write my own answer' }).click();
+  await expect(card.getByRole('textbox')).toHaveCount(1); await expect(card.getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('"It\'s 50% done" & <ready> — é ✓'); await card.getByRole('button', { name: 'Send answer' }).click();
+  await expect.poll(() => f.sent.at(-1)).toMatchObject({ waitingId: 'q3', reply: { 'Which version is right?': ['<b>Version B</b>'], when: ['"It\'s 50% done" & <ready> — é ✓'] } });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('CHAT a message can be sent while the assistant works', async ({ page }) => {
+  const f = await fixture(page, { sources: [workspace, { ...chat, waiting: [] }] });
+  await openSource(page, /^shop/); await page.getByRole('button', { name: /^Fix checkout/ }).filter({ visible: true }).first().click();
+  await page.getByPlaceholder('Add something while it works').fill('Also check the cart'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => f.sent.at(-1)).toMatchObject({ type: 'input', text: 'Also check the cart', enter: true });
+});
+
 test('HOME something shared to watch only cannot be answered', async ({ page }) => {
   await fixture(page, { sources: [{ ...chat, workspaceId: undefined, interactive: false }] });
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeDisabled();

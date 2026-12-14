@@ -60,7 +60,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
   const composer = <form className="composer" onSubmit={submit}>
     <textarea className="field" rows={1} autoCapitalize={isChat ? 'sentences' : 'off'} autoCorrect={isChat ? 'on' : 'off'} spellCheck={isChat} maxLength={8000}
       aria-label={isChat ? 'Message to AI session' : isWindow ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
-      placeholder={isChat ? 'Send a follow-up' : isWindow ? 'Type in the window' : 'Type a command or reply'}
+      placeholder={isChat ? selected.status === 'working' ? 'Add something while it works' : 'Send a follow-up' : isWindow ? 'Type in the window' : 'Type a command or reply'}
       onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
         // Phone keyboards have no Shift+Enter, so there Enter starts a new line.

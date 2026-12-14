@@ -77,6 +77,17 @@
 .waiting form { display: flex; flex-direction: column; gap: 18px; }
 .waiting fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 0; border: 0; }
 .waiting legend { margin-bottom: 10px; }
+.waiting legend { white-space: pre-line; }
+.waiting .own { align-self: flex-start; padding-left: 4px; }
+.choices { display: grid; gap: 10px; }
+.choices.wide { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
+.choices .b { justify-content: flex-start; width: 100%; padding: 12px 16px; }
+.choices strong, .choices small { display: block; overflow-wrap: anywhere; }
+.choices strong { font-weight: 600; }
+.choices small { margin-top: 2px; font-size: 15px; line-height: 1.4; font-weight: 400; white-space: pre-line; opacity: .85; }
+.choice { display: flex; flex-direction: column; min-width: 0; }
+.choice .b { border-radius: 10px 10px 0 0; }
+.choice pre { max-height: 320px; overflow: auto; padding: 12px 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; background: var(--bg); font: 14px/1.55 var(--mono); tab-size: 2; }
 .waiting .b { min-height: 44px; padding-block: 8px; white-space: normal; text-align: left; }
 .waiting-note:empty { display: none; }
 .waiting-note.failed { color: var(--calltext); font-weight: 500; }
