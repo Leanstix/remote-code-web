@@ -43,7 +43,7 @@ test('LANDING names only extension commands that exist', async ({ page }) => {
 test('LANDING leads to the accounts, the repositories and back', async ({ page, isMobile }) => {
   await page.goto('/');
   for (const name of ['agent', 'web', 'android', 'vscode', 'server']) await expect(page.locator(`#open-source a[href="https://github.com/Leanstix/remote-code-${name}"]`)).toBeVisible();
-  for (const name of ['LinkedIn', 'Instagram', 'Twitter']) await expect(page.getByRole('link', { name }).first()).toBeVisible();
+  for (const name of ['LinkedIn', 'Instagram', 'X']) await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible();
   if (isMobile) { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Create an account' }).click(); }
   else await page.getByRole('banner').getByRole('link', { name: 'Create an account' }).click();
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible(); await expect(page).toHaveURL(/\/create-account$/);
