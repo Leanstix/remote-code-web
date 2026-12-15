@@ -100,7 +100,7 @@ export function Connect({ computers, first, onDone }: { computers: Computers; fi
     <div className="page-title"><h1>{first ? 'Connect your computer' : 'Connect a computer'}</h1><p>You do this once for each computer.</p></div>
     {computers.error && <p className="notice" role="status">{computers.error}</p>}
     <ol className="steps">
-      <li><h2>Install the agent on that computer</h2><p>It needs Git and Node.js 24 or newer. You do not need tmux, except to share terminals that are already open.</p><Command>{install}</Command></li>
+      <li><h2>Install the agent on that computer</h2><p>Install Node.js 24 or newer, which includes npm, then run this on the computer you want to connect. If the agent is already installed, skip to the next step.</p><Command>{install}</Command><p>You only need tmux to share terminals that are already open.</p></li>
       <li><h2>Ask it for a code</h2><Command>{`remote-code pair --server ${apiOrigin || location.origin}`}</Command></li>
       <li><form onSubmit={event => void approve(event)}><h2>Enter the code it shows</h2>
         <label>Code from your computer<input className="field code-field" name="code" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={10} placeholder="7F3A9C04E2"

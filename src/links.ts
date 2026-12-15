@@ -39,6 +39,4 @@ export const developer = {
   ],
 };
 
-export const install = `git clone ${github}/remote-code-agent.git
-cd remote-code-agent
-npm ci && npm run build && npm link`;
+export const install = 'npm install -g @remote-code/agent';

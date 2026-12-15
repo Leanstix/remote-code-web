@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('SETUP instructions install the released branch and cover terminals and windows', async ({ page }) => {
+test('SETUP instructions install the npm package and cover terminals and windows', async ({ page }) => {
   let paired = false;
   await page.routeWebSocket('**/v1/connect', () => {});
   await page.route('**/v1/**', route => route.fulfill({ json: route.request().url().endsWith('/devices')
@@ -14,7 +14,9 @@ test('SETUP instructions install the released branch and cover terminals and win
   await signIn();
   await expect(page.getByRole('heading', { name: 'Connect your computer' })).toBeVisible();
   await expect(page.getByText(`remote-code pair --server ${new URL(page.url()).origin}`)).toBeVisible();
-  await expect(page.getByText('git clone https://github.com/Leanstix/remote-code-agent.git')).toBeVisible();
+  await expect(page.getByText('npm install -g @remote-code/agent', { exact: true })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/git clone|npm link|needs Git/);
+  await expect(page.locator('main')).toContainText('If the agent is already installed, skip to the next step.');
   paired = true; await signIn();
   await page.getByRole('button', { name: 'Share something' }).filter({ visible: true }).first().click();
   await expect(page.getByText('remote-code share --ai-workspace')).toBeVisible();
