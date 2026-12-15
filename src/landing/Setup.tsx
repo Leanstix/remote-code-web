@@ -31,7 +31,7 @@ export function Setup() {
       <ol className="setup-steps" ref={list}>
         <Step n={1} title={names[0]}><p>You need an email address and a password of at least 12 characters. Use the same account on your phone and in the browser.</p>
           <div className="row"><a className="b main" {...follow('/create-account')}>Create an account</a><a className="b" {...follow('/sign-in')}>Sign in</a></div></Step>
-        <Step n={2} title={names[1]}><p>The agent is a small command, <code>remote-code</code>, that runs on the computer you want to reach. It needs Git and <a href="https://nodejs.org">Node.js 24 or newer</a>. Run this in a terminal:</p>
+        <Step n={2} title={names[1]}><p>The agent is a small command, <code>remote-code</code>, that runs on the computer you want to reach. Install <a href="https://nodejs.org">Node.js 24 or newer</a>, which includes npm, then run this in a terminal. If the agent is already installed, skip to the next step.</p>
           <Command>{install}</Command>
           <Choice label="Your computer" value={system} onChange={setSystem} options={[['linux', 'Linux'], ['mac', 'macOS'], ['windows', 'Windows']]} />
           <div className="system">{system === 'linux' && <><p>To click and type in app windows on X11, add three small tools. Viewing works without them.</p><Command>sudo apt install xdotool xclip x11-utils</Command>

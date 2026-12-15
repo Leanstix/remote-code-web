@@ -28,6 +28,16 @@ test('LANDING sharing instructions match the choice, and watch only never allows
   await expect(page.getByText('remote-code pair --server http://127.0.0.1:4176 --name "Office desk"')).toBeVisible();
 });
 
+test('LANDING installs the published agent without a source checkout', async ({ page }) => {
+  await page.goto('/#step-2');
+  const installStep = page.locator('#step-2');
+  await expect(installStep.getByText('npm install -g @remote-code/agent', { exact: true })).toBeVisible();
+  await expect(installStep).toContainText('Node.js 24 or newer');
+  await expect(installStep).not.toContainText(/git clone|npm link|needs Git/);
+  await expect(page.locator('.rig')).toContainText('npm install -g @remote-code/agent');
+  await expect(page.locator('.after')).not.toContainText('The agent as an npm package');
+});
+
 test('LANDING names only extension commands that exist', async ({ page }) => {
   let commands: string[];
   try { commands = JSON.parse(readFileSync('../remote-code-vscode/package.json', 'utf8')).contributes.commands.map((command: { title: string }) => command.title); }
