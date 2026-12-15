@@ -24,7 +24,7 @@ export const developer = {
   portrait: '/developer/olamilekan.webp',
   about: [
     'I am a full stack software engineer with 5+ years of experience building developer tools, production web and mobile applications, and reliable backend systems. My work spans Python, TypeScript, real-time communication, payment integrations, API security and cloud infrastructure.',
-    'I work with Kenkeputa Ventures and Xeta Digital, and I am a technical co-founder of Zuimi, a digital film distribution platform for African cinema. I study Computer Science at the University of Ibadan and completed the ALX Software Engineering programme. I also won the 2026 HealthTrace Hackathon with Lafiya.',
+    'I am a technical co-founder of Zuimi, a digital film distribution platform for African cinema. I study Computer Science at the University of Ibadan and completed the ALX Software Engineering programme. I also won the 2026 HealthTrace Hackathon with Lafiya.',
     'I created Remote Code because I wanted to keep working with my coding assistants without being tied to my desk. I am building it in the open across the workstation agent, relay server, web application, Android app and VS Code extension.',
     'I also publish open-source developer tooling, including pytest-authz-matrix, which helps Python developers turn authorization policies into executable tests.',
   ],
