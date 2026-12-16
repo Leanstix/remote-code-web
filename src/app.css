@@ -173,9 +173,17 @@
 .fit { min-width: 72px; padding: 0 8px; }
 .key-strip { display: flex; gap: 6px; margin: 0 -3px; padding: 3px; overflow-x: auto; scrollbar-width: thin; }
 .key-strip .b { flex: none; min-width: 46px; padding: 0 13px; }
-.composer { display: flex; align-items: flex-end; gap: 10px; }
-.composer textarea { flex: 1; width: auto; line-height: 1.5; resize: none; field-sizing: content; max-height: 168px; }
+.composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.composer textarea { flex: 1 0 120px; min-width: 0; width: auto; line-height: 1.5; resize: none; field-sizing: content; max-height: 168px; }
 .composer .b { min-height: 48px; }
+.composer .b.icon-only { width: 48px; }
+.dictating { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+/* Finish takes the place of Send while someone speaks, so the message box keeps its width on a phone. */
+.composer:has(.dictating .time) .send { display: none; }
+.dictating .time { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); }
+.dictating .b.on { background: var(--callsoft); color: var(--calltext); }
+.composer .dictation-problem { order: -1; flex: 1 0 100%; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; border-radius: 10px; background: var(--callsoft); color: var(--calltext); font-size: 15px; font-weight: 500; }
+.dictation-problem span { flex: 1; }
 .settings { display: flex; gap: 2px; min-width: 0; margin: -6px -8px -10px; }
 .settings > .b { min-width: 0; min-height: 44px; padding: 0 8px; gap: 7px; font-size: 15px; color: var(--mute); }
 .settings > .b:hover { color: var(--ink); }

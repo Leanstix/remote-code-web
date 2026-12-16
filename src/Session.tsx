@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Conversations, Transcript } from './Conversation';
 import { kindOf } from './Home';
+import { Dictate } from './Dictate';
 import { Icon } from './icons';
 import { readKey } from './keyboard';
 import { LiveKeys } from './LiveKeys';
@@ -73,6 +74,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
       }} />
     {isWindow && <label className="check" title="Press Enter in the app after the text is sent">
       <input type="checkbox" aria-label="Press Enter after typing" checked={enter} onChange={event => setEnter(event.target.checked)} />Press Enter after</label>}
+    {isChat && selected.interactive && <Dictate relay={relay} source={selected} onText={text => setDraft(current => `${current.trimEnd()}${current.trim() ? ' ' : ''}${text}`.slice(0, 8000))} />}
     <button className="b main send" aria-label="Send" disabled={!interactive || relay.pending || !draft.trim()}><span>Send</span><Icon name="send" size={18} /></button>
   </form>;
 
