@@ -241,7 +241,12 @@
 .assistant { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
 .assistant p { white-space: pre-wrap; text-wrap: pretty; }
 .assistant strong { font-weight: 600; }
-.assistant p code { padding: 1px 5px; border-radius: 5px; background: var(--soft); font-size: .9em; }
+.assistant .table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; scrollbar-width: thin; }
+.assistant table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; overflow-wrap: break-word; }
+.assistant th, .assistant td { padding: 9px 13px; vertical-align: top; white-space: pre-line; box-sizing: content-box; }
+.assistant th { background: var(--soft); font-weight: 600; vertical-align: bottom; }
+.assistant td { border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.assistant :is(p, th, td) code { padding: 1px 5px; border-radius: 5px; background: var(--soft); font-size: .9em; }
 .assistant pre, .step pre { max-height: 420px; padding: 12px 14px; border-radius: 10px; background: var(--stage); color: var(--output); font: 13px/1.7 var(--mono); overflow: auto; overflow-wrap: normal; }
 .step { color: var(--mute); }
 p.step, .step summary { display: flex; align-items: center; gap: 8px; }

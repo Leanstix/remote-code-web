@@ -157,6 +157,21 @@ test('CHAT shows who said what, opens steps on demand and never treats replies a
   await expect.poll(() => f.sent.at(-1)).toMatchObject({ type: 'input', text: '/stop', enter: true });
 });
 
+test('CHAT tables in a reply have straight columns and scroll by themselves when they are too wide', async ({ page }) => {
+  const f = await fixture(page);
+  f.messages = [{ who: 'assistant', text: 'Result:\n\n| Part | Passed |\n|:--|--:|\n| **Web** | `256` |\n| <img src=x onerror="window.compromised=true"> | 1 \\| 2 |\n\nAll good.' },
+    { who: 'assistant', text: `| ${'A B C D E F G H'.split(' ').join(' | ')} |\n|${'---|'.repeat(8)}\n| ${Array(8).fill('a sentence that would like some room').join(' | ')} |` }];
+  await page.getByRole('button', { name: 'Read the conversation' }).click();
+  const log = page.getByRole('log'), table = log.getByRole('table').first();
+  await expect(table.getByRole('columnheader')).toHaveText(['Part', 'Passed']); await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table.getByRole('cell', { name: '1 | 2' })).toBeVisible(); await expect(table.locator('strong')).toHaveText('Web'); await expect(table.locator('code')).toHaveText('256');
+  await expect(table.getByRole('cell', { name: '256' })).toHaveCSS('text-align', 'right'); await expect(log).not.toContainText(':--'); await expect(log.getByText('All good.')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).compromised)).toBeUndefined();
+  const wide = log.locator('.table').last(); expect(await wide.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await wide.locator('td').first().evaluate(element => element.clientHeight)).toBeLessThan(120);
+  expect(await log.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
 test('CHAT another conversation is opened through the workspace without leaving the open one first', async ({ page }) => {
   const f = await fixture(page);
   await openSource(page, /^shop/);

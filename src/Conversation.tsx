@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './icons';
+import { withTables, type Table } from './table';
 import { keyOf, type Entry, type SharedSource, type useRelay } from './useRelay';
 import { conversationName, WaitingCard, whereabouts } from './Waiting';
 
@@ -68,8 +69,19 @@ function Line({ entry }: { entry: Entry }) {
 function Text({ children }: { children: string }) {
   return <>{children.split(/^(```[^\n]*\n[\s\S]*?(?:\n```[ \t]*$|$(?![\s\S])))/m).map((part, index) => {
     if (part.startsWith('```')) return <pre key={index}>{part.replace(/^```[^\n]*\n/, '').replace(/\n?```[ \t]*$/, '')}</pre>;
-    const text = part.replace(/^\n+|\n+$/g, '');
-    return text ? <p key={index}>{text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|^#{1,6} [^\n]+)/m).map((piece, at) => /^`.+`$/.test(piece) ? <code key={at}>{piece.slice(1, -1)}</code>
-      : /^\*\*.+\*\*$/.test(piece) ? <strong key={at}>{piece.slice(2, -2)}</strong> : /^#{1,6} /.test(piece) ? <strong key={at}>{piece.replace(/^#+ /, '')}</strong> : piece)}</p> : null;
+    return withTables(part).map((piece, at) => {
+      if (typeof piece !== 'string') return <Grid key={`${index} ${at}`} table={piece} />;
+      const text = piece.replace(/^\n+|\n+$/g, '');
+      return text ? <p key={`${index} ${at}`}>{styled(text)}</p> : null;
+    });
   })}</>;
+}
+const styled = (text: string) => text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|^#{1,6} [^\n]+)/m).map((piece, at) => /^`.+`$/.test(piece) ? <code key={at}>{piece.slice(1, -1)}</code>
+  : /^\*\*.+\*\*$/.test(piece) ? <strong key={at}>{piece.slice(2, -2)}</strong> : /^#{1,6} /.test(piece) ? <strong key={at}>{piece.replace(/^#+ /, '')}</strong> : piece);
+
+// Columns shrink to fit, but never so far that sentences become a tower of words. Then the table scrolls sideways.
+function Grid({ table: { head, rows, align, lines } }: { table: Table }) {
+  return <div className="table"><table>
+    <thead><tr>{head.map((cell, at) => <th key={at} scope="col" style={{ textAlign: align[at], minWidth: `${Math.min(lines[at], 16)}ch` }}>{styled(cell)}</th>)}</tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, at) => <td key={at} style={{ textAlign: align[at] }}>{styled(cell)}</td>)}</tr>)}</tbody></table></div>;
 }
