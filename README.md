@@ -1,6 +1,6 @@
 # Remote Code: Website
 
-The landing page and the web app of Remote Code, which lets you leave the desk while your coding assistant works and answer it from your phone.
+[Remote Code](https://remote-code-web.vercel.app/) is a free, open-source way to control Claude Code, Codex, terminals and shared app windows from your phone. Your computer runs the work. [Set up Remote Code](https://remote-code-web.vercel.app/#set-up) or [install the VS Code extension](https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode).
 
 ## What it does
 
@@ -50,7 +50,7 @@ location /v1/ {
 
 To use a separate API address, set `API_URL=https://your-backend.onrender.com` when building and add the website to the server's `ALLOWED_ORIGINS`. Use the backend's public HTTPS origin without `/v1` or a trailing slash. You can set `API_URL` in your hosting environment or a local `.env` file; rebuild and redeploy after changing it. With `API_URL` unset, requests use the website's own origin and the `/v1` proxy described above.
 
-Set `VITE_SITE_URL` to the public address, such as `https://code.example.com`, and links to the website show a picture in chats and on social sites.
+Set `VITE_SITE_URL` to your public origin, such as `https://code.example.com`, before building. Vercel builds default to `VERCEL_PROJECT_PRODUCTION_URL`. The build uses this origin for the canonical URL, social image, structured data, `/robots.txt` and `/sitemap.xml`. Without either setting it omits these URLs and files. Only the homepage belongs in the sitemap. For non-Vercel hosts, send `X-Robots-Tag: noindex` on /app, its subpaths, /sign-in and /create-account.
 
 ## Good to know
 
