@@ -19,6 +19,8 @@ export function Session({ relay, selected, kept, onShare }: Props) {
   const { interactive, ready } = relay;
   const isWindow = selected.kind === 'window', isChat = selected.kind === 'chat', isTerminal = selected.kind === 'terminal';
   const workspace = selected.aiWorkspace ? selected : relay.sources.find(source => source.aiWorkspace && source.id === selected.workspaceId && source.deviceId === selected.deviceId);
+  // Replies belong where the conversation is open, so here it can only be watched until it is closed there.
+  const elsewhere = isChat ? selected.openIn : undefined;
   const [draft, setDraft] = useState(kept.drafts[keyOf(selected)] ?? '');
   const [enter, setEnter] = useState(true);
   const [keys, setKeys] = useState(() => kept.keys[selected.kind] ?? (isTerminal && innerHeight > 480));
@@ -55,7 +57,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     if ('text' in typed) relay.type(typed.text); else relay.pressKey(typed.key, typed.modifiers, event.repeat);
   }
   const capture = interactive ? { tabIndex: 0, onKeyDown: press, onFocus: () => setTyping(true), onBlur: () => setTyping(false) } : { tabIndex: 0 };
-  const state = relay.link !== 'connected' ? 'Reconnecting' : !ready ? 'Opening' : !interactive ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
+  const state = relay.link !== 'connected' ? 'Reconnecting' : !ready ? 'Opening' : !interactive || elsewhere ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
   const failed = relay.notice && relay.failed;
   const feedback = <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />;
   const composer = <form className="composer" onSubmit={submit}>
@@ -79,7 +81,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
       <button type="button" className="b icon-only plain back" aria-label="Back to shared list" onClick={relay.clear}><Icon name="back" /></button>
       <div className="session-name"><h1>{isChat ? conversationName(selected) : selected.name}</h1><p>{kindOf(selected).label} on {selected.deviceName}</p></div>
       <p className="live-state" role="status"><span className={ready ? 'cursor' : 'cursor waiting-cursor'} />{state}</p>
-      {isChat && selected.status === 'working' && interactive && <button type="button" className="b stop" aria-label="Stop" disabled={relay.pending} onClick={() => relay.command('/stop')}><Icon name="stop" size={18} /><span>Stop</span></button>}
+      {isChat && selected.status === 'working' && interactive && !elsewhere && <button type="button" className="b stop" aria-label="Stop" disabled={relay.pending} onClick={() => relay.command('/stop')}><Icon name="stop" size={18} /><span>Stop</span></button>}
       {workspace && !selected.aiWorkspace && <button type="button" className="b list-button" aria-label="Conversations" onClick={() => setList(true)}><Icon name="chat" /><span>Conversations</span></button>}
       {interactive && selected.keepUnlocked !== undefined && <button type="button" className="b unlock" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
         title="Stop the computer locking itself while this window is shared. Anyone at it can use it." onClick={() => relay.keepUnlocked(!selected.keepUnlocked)}>
@@ -91,7 +93,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
       {workspace && <aside className="list-side"><Conversations relay={relay} workspace={workspace} /></aside>}
       {selected.aiWorkspace ? <div className="pick-one">{relay.pending ? <p className="working"><span className="cursor" />Opening the conversation</p>
         : <><h2>Choose a conversation</h2><p>Continue one from the list, or start a new one. It runs in this project on {selected.deviceName}.</p></>}{feedback}</div>
-        : <Transcript relay={relay} source={selected} composer={<>{feedback}{ready && !interactive ? <WatchOnly source={selected} onShare={onShare} /> : <>{composer}<Settings relay={relay} source={selected} /></>}</>} />}
+        : <Transcript relay={relay} source={selected} composer={<>{feedback}{ready && !interactive ? <WatchOnly source={selected} onShare={onShare} /> : elsewhere ? <OpenElsewhere source={selected} /> : <>{composer}<Settings relay={relay} source={selected} /></>}</>} />}
       {list && workspace && <Dialog title="Conversations" onClose={() => setList(false)}><Conversations relay={relay} workspace={workspace} onPick={() => setList(false)} /></Dialog>}
     </div> : <>
       <div className={typing ? 'stage typing' : 'stage'}>
@@ -122,6 +124,9 @@ export function Session({ relay, selected, kept, onShare }: Props) {
 const WatchOnly = ({ source, onShare }: { source: SharedSource; onShare(): void }) => <div className="watch-only"><Icon name="eye" size={22} />
   <p>You can watch this but not type in it. To type, share it again from {source.deviceName} and allow control.</p>
   <button type="button" className="b" onClick={onShare}>How to share it</button></div>;
+
+const OpenElsewhere = ({ source }: { source: SharedSource }) => <div className="watch-only"><Icon name="eye" size={22} />
+  <p>This is open in {source.openIn} on {source.deviceName}, so you can follow it here but not reply. To reply from here, close it there first.</p></div>;
 
 export function Feedback({ text, failed, pending }: { text: string; failed: boolean; pending: boolean }) {
   return <div className={`feedback${failed ? ' failed' : ''}`} role="status">

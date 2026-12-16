@@ -102,3 +102,31 @@ test('permissions, model and reasoning are changed from the conversation', async
   update({ type: 'sources', sources: [{ ...source, interactive: false }] }); await expect(page.getByText('You can watch this')).toBeVisible(); await expect(page.getByRole('group', { name: 'Assistant settings' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('a conversation open in VS Code is named in the list, followed, and answered only after it is closed there', async ({ page }) => {
+  const workspace = { id: 'workspace', deviceId: 'device', deviceName: 'Laptop', name: 'AI workspace · project', kind: 'chat', interactive: true, aiWorkspace: true };
+  const child = { ...workspace, id: 'live', name: 'Claude Code · Weekly planning', aiWorkspace: false, workspaceId: 'workspace', provider: 'claude', sessionId: 's1', status: 'working', openIn: 'VS Code' };
+  let send = (_: object) => {}, sources: object[] = [workspace];
+  const say = (...texts: string[]) => send({ type: 'screen', sourceId: 'live', text: texts.join('\n'), messages: texts.map(text => ({ who: 'assistant', text })) });
+  await page.routeWebSocket('**/v1/connect', socket => { send = value => socket.send(JSON.stringify(value)); socket.onMessage(raw => {
+    const message = JSON.parse(String(raw));
+    if (message.type === 'auth') { send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources }); }
+    if (message.type === 'subscribe') { send({ type: 'subscribed', deviceId: 'device', sourceId: message.sourceId });
+      if (message.sourceId === 'live') say('Looking at the calendar');
+      else send({ type: 'screen', sourceId: 'workspace', text: 'Choose', sessions: [{ provider: 'claude', id: 's1', name: 'Weekly planning', status: 'working', openIn: 'VS Code' }, { provider: 'codex', id: 's2', name: 'Paused task', status: 'ready', openIn: 'a terminal' }, { provider: 'claude', id: 's3', name: 'Older task' }] }); }
+    if (message.type === 'input') { sources = [workspace, child]; send({ type: 'sources', sources }); send({ type: 'result', requestId: message.requestId, ok: true, openedSourceId: 'live' }); }
+  }); });
+  await page.goto('/test/controls.html'); await openSource(page, /^project/);
+  const listed = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true }).last();
+  await expect(listed(/^Paused task/)).toContainText('Codex · Open in a terminal'); await expect(listed(/^Older task/)).toHaveText(/Claude Code$/);
+  await expect(listed(/^Weekly planning/)).toContainText('Claude Code · Working in VS Code'); await listed(/^Weekly planning/).click();
+  const box = page.getByRole('textbox', { name: 'Message to AI session' });
+  await expect(page.getByText('This is open in VS Code on Laptop')).toBeVisible();
+  // A narrow chat leaves the state of the connection out.
+  if (page.viewportSize()!.width > 800) await expect(page.getByText('Live, watch only')).toBeVisible();
+  await expect(box).toHaveCount(0); await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
+  say('Looking at the calendar', 'Monday is full'); await expect(page.getByRole('log')).toContainText('Monday is full');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  send({ type: 'sources', sources: [workspace, { ...child, status: 'ready', openIn: undefined }] });
+  await expect(box).toBeEnabled(); await expect(page.getByText('This is open in VS Code')).toHaveCount(0);
+});

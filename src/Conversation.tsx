@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { keyOf, type Entry, type SharedSource, type useRelay } from './useRelay';
-import { conversationName, WaitingCard } from './Waiting';
+import { conversationName, WaitingCard, whereabouts } from './Waiting';
 
 type Relay = ReturnType<typeof useRelay>;
 
@@ -17,14 +17,14 @@ export function Conversations({ relay, workspace, onPick }: { relay: Relay; work
     {open.length > 0 && <nav aria-label="Open conversations"><h2>Open</h2>{open.map(source => {
       const current = !!relay.selected && keyOf(relay.selected) === keyOf(source);
       return <div className="conversation" key={source.id}><button type="button" className="pick" aria-current={current || undefined} onClick={() => { relay.select(source); onPick?.(); }}>
-        <span><strong>{conversationName(source)}</strong><small>{source.provider === 'codex' ? 'Codex' : 'Claude Code'}</small></span>
+        <span><strong>{conversationName(source)}</strong><small>{source.provider === 'codex' ? 'Codex' : 'Claude Code'}{source.openIn && ` · Open in ${source.openIn}`}</small></span>
         {source.waiting?.length ? <span className="tag">Needs you</span> : source.status === 'working' ? <small>Working</small> : null}</button>
         <button type="button" className="b icon-only plain" title="Stop sharing this conversation. It stays saved on the computer." aria-label={`Close ${conversationName(source)}`} disabled={!idle} onClick={() => relay.manage(workspace, '/close ' + source.id)}><Icon name="close" size={16} /></button></div>;
     })}</nav>}
     <nav aria-label="Saved conversations"><div className="list-title"><h2>Saved on {workspace.deviceName}</h2>
       <button type="button" className="b icon-only plain" aria-label="Refresh conversations" disabled={!idle} onClick={() => relay.manage(workspace, '/refresh')}><Icon name="refresh" size={18} /></button></div>
       {saved.map(session => <button type="button" className="pick" key={session.provider + session.id} disabled={!idle} onClick={() => manage(`/open ${session.provider} ${session.id}`)}>
-        <span><strong>{session.name}</strong><small>{session.provider === 'claude' ? 'Claude Code' : 'Codex'}</small></span></button>)}
+        <span><strong>{session.name}</strong><small>{[session.provider === 'claude' ? 'Claude Code' : 'Codex', whereabouts(session)].filter(Boolean).join(' · ')}</small></span></button>)}
       {saved.length === 0 && <p className="hint">{relay.sessions[keyOf(workspace)] ? 'No other conversations in this project yet.' : 'Looking for conversations…'}</p>}</nav>
   </div>;
 }
