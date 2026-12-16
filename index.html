@@ -6,15 +6,31 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#2435CC" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#171C4E" media="(prefers-color-scheme: dark)">
-    <meta name="description" content="See and steer the terminals, windows and AI assistants on your own computer from your phone or any browser. Free and open source.">
+    <meta name="description" content="Use Remote Code to answer Claude Code and Codex, run terminal commands and control shared app windows from your phone. Free and open source.">
     <meta property="og:title" content="Remote Code">
-    <meta property="og:description" content="Your workstation, within reach. Answer your coding assistant from anywhere.">
+    <meta property="og:description" content="Answer Claude Code and Codex and control shared terminals and windows from your phone.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Remote Code">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <title>Remote Code: your workstation, within reach</title>
+    <title>Remote Code | Control Claude Code, Codex and terminals from your phone</title>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+  <body>
+    <div id="root">
+      <main style="max-width:42rem;margin:8vh auto;padding:1rem;font:1rem/1.6 system-ui">
+        <h1>Remote Code</h1>
+        <p>Remote Code is a free, open-source tool for using your computer from your phone or another browser. Answer Claude Code and Codex questions, approve changes, run terminal commands or control a shared app window. Your code runs on your own computer.</p>
+        <h2>How do I connect my computer?</h2>
+        <ol>
+          <li><a href="/create-account">Create an account</a> or <a href="/sign-in">sign in</a>.</li>
+          <li>Install the <a href="https://www.npmjs.com/package/@remote-code/agent">workstation agent</a> with Node.js 24 or newer. For sharing from VS Code, add the <a href="https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode">Remote Code VS Code extension</a>.</li>
+          <li>Pair your computer and choose what to share. Sign in from your phone with the same account.</li>
+        </ol>
+        <p>Keep your computer online while you work. See the <a href="https://github.com/Leanstix/remote-code-web">source and self-hosting instructions</a>.</p>
+        <noscript>Enable JavaScript to sign in and use Remote Code.</noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
