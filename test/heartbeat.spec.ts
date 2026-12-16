@@ -34,7 +34,7 @@ test('WEB-HEARTBEAT answered pings keep one live connection', async ({ page }) =
   await expect(status(page, 'Live')).toBeVisible();
 });
 
-test('WEB-DEADLINK a silent connection clears stale output, reconnects and resubscribes without replaying input', async ({ page }) => {
+test('WEB-DEADLINK a silent connection is replaced, keeps what was last seen, and resubscribes without replaying input', async ({ page }) => {
   const state = await fixture(page, { heartbeat: true });
   await openSource(page, /Assistant/);
   await expect(page.getByText('Screen 1')).toBeVisible();
@@ -43,9 +43,13 @@ test('WEB-DEADLINK a silent connection clears stale output, reconnects and resub
   await page.getByRole('button', { name: 'Enter', exact: true }).click();
   await page.clock.runFor(15_000);
   await expect.poll(() => pings(state)).toBe(1);
+  // A weak network may be silent for a while, and only a dead one for this long.
+  await page.clock.runFor(30_000);
+  await expect.poll(() => pings(state)).toBe(3);
+  expect(state.connections).toBe(1);
   await page.clock.runFor(15_000);
   await expect(status(page, /Connection lost, reconnecting/)).toBeVisible();
-  await expect(page.getByText('Screen 1')).toHaveCount(0);
+  await expect(page.getByText('Screen 1')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enter', exact: true })).toHaveCount(0);
   state.answer = true;
   await page.clock.runFor(3000);
@@ -67,7 +71,9 @@ for (const heartbeat of [undefined, false]) {
 test('WEB-HANDSHAKE a relay that never becomes ready is retried', async ({ page }) => {
   const state = await fixture(page, { ready: false });
   await expect.poll(() => state.sent.length).toBe(1);
-  await page.clock.runFor(20_000);
+  await page.clock.runFor(44_000);
+  expect(state.connections).toBe(1);
+  await page.clock.runFor(1000);
   await expect(status(page, /Connection lost, reconnecting/)).toBeVisible();
   state.ready = true;
   await page.clock.runFor(3000);

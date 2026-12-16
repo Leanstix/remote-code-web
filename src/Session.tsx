@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Conversations, Transcript } from './Conversation';
 import { kindOf } from './Home';
+import { Dictate } from './Dictate';
 import { Icon } from './icons';
 import { readKey } from './keyboard';
 import { LiveKeys } from './LiveKeys';
@@ -9,6 +10,7 @@ import { Shortcuts } from './Shortcuts';
 import { Choice, Dialog, touchScreen } from './ui';
 import { WindowView } from './WindowView';
 import { conversationName } from './Waiting';
+import { useFollowing } from './useFollowing';
 import { keyOf, type SharedSource, type useRelay } from './useRelay';
 
 // What survives switching between sources: unsent text for each, and whether the key row is open for each kind.
@@ -31,7 +33,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
   const stage = useRef<HTMLElement>(null);
   const windowFocus = useRef<HTMLDivElement>(null);
   const output = useRef<HTMLPreElement>(null);
-  const following = useRef(true);
+  const following = useFollowing(40);
   const returned = useRef(relay.undelivered);
   useEffect(() => { kept.drafts[keyOf(selected)] = draft; kept.keys[selected.kind] = keys; }, [draft, keys]);
   useEffect(() => {
@@ -40,7 +42,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     setLive(false); setDraft(current => current || text);
   }, [relay.undelivered]);
   // The newest output is at the bottom; stop following only while the reader has scrolled up.
-  useEffect(() => { if (output.current && following.current) output.current.scrollTop = output.current.scrollHeight; }, [relay.text, live, keys]);
+  useEffect(() => { if (output.current && following.end) output.current.scrollTop = output.current.scrollHeight; }, [relay.text, live, keys]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -57,12 +59,12 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     if ('text' in typed) relay.type(typed.text); else relay.pressKey(typed.key, typed.modifiers, event.repeat);
   }
   const capture = interactive ? { tabIndex: 0, onKeyDown: press, onFocus: () => setTyping(true), onBlur: () => setTyping(false) } : { tabIndex: 0 };
-  const state = relay.link !== 'connected' ? 'Reconnecting' : !ready ? 'Opening' : !interactive || elsewhere ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
+  const state = relay.link !== 'connected' ? 'Reconnecting' : selected.away ? 'Reconnecting' : !ready ? 'Opening' : !interactive || elsewhere ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
   const failed = relay.notice && relay.failed;
   const feedback = <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />;
   const composer = <form className="composer" onSubmit={submit}>
     <textarea className="field" rows={1} autoCapitalize={isChat ? 'sentences' : 'off'} autoCorrect={isChat ? 'on' : 'off'} spellCheck={isChat} maxLength={8000}
-      aria-label={isChat ? 'Message to AI session' : isWindow ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
+      aria-label={isChat ? 'Message to AI session' : isWindow ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!selected.interactive}
       placeholder={isChat ? selected.status === 'working' ? 'Add something while it works' : 'Send a follow-up' : isWindow ? 'Type in the window' : 'Type a command or reply'}
       onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
@@ -73,14 +75,15 @@ export function Session({ relay, selected, kept, onShare }: Props) {
       }} />
     {isWindow && <label className="check" title="Press Enter in the app after the text is sent">
       <input type="checkbox" aria-label="Press Enter after typing" checked={enter} onChange={event => setEnter(event.target.checked)} />Press Enter after</label>}
-    <button className="b main send" aria-label="Send" disabled={!interactive || relay.pending || !draft.trim()}><span>Send</span><Icon name="send" size={18} /></button>
+    {isChat && selected.interactive && <Dictate relay={relay} source={selected} onText={text => setDraft(current => `${current.trimEnd()}${current.trim() ? ' ' : ''}${text}`.slice(0, 8000))} />}
+    <button className="b main send" aria-label="Send" disabled={!interactive || selected.away || relay.pending || !draft.trim()}><span>Send</span><Icon name="send" size={18} /></button>
   </form>;
 
   return <main className={`session session-${selected.kind}`} ref={stage}>
     <header className="session-bar">
       <button type="button" className="b icon-only plain back" aria-label="Back to shared list" onClick={relay.clear}><Icon name="back" /></button>
-      <div className="session-name"><h1>{isChat ? conversationName(selected) : selected.name}</h1><p>{kindOf(selected).label} on {selected.deviceName}</p></div>
-      <p className="live-state" role="status"><span className={ready ? 'cursor' : 'cursor waiting-cursor'} />{state}</p>
+      <div className="session-name"><h1>{isChat ? conversationName(selected) : selected.name}</h1><p aria-live="polite">{selected.away ? `${selected.deviceName} is reconnecting` : `${kindOf(selected).label} on ${selected.deviceName}`}</p></div>
+      <p className="live-state" role="status"><span className={ready && !selected.away ? 'cursor' : 'cursor waiting-cursor'} />{state}</p>
       {isChat && selected.status === 'working' && interactive && !elsewhere && <button type="button" className="b stop" aria-label="Stop" disabled={relay.pending} onClick={() => relay.command('/stop')}><Icon name="stop" size={18} /><span>Stop</span></button>}
       {workspace && !selected.aiWorkspace && <button type="button" className="b list-button" aria-label="Conversations" onClick={() => setList(true)}><Icon name="chat" /><span>Conversations</span></button>}
       {interactive && selected.keepUnlocked !== undefined && <button type="button" className="b unlock" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
@@ -102,7 +105,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
             onPointer={(x, y, button, frameId) => { if (relay.pointer(x, y, button, frameId)) windowFocus.current?.focus({ preventScroll: true }); }} onScroll={relay.scroll} onDrag={relay.drag} /></div>
           : <pre ref={output} className="terminal" aria-label="Terminal output" {...capture} onScroll={event => {
             const element = event.currentTarget;
-            following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+            following.moved(element.scrollTop, element.scrollHeight, element.clientHeight);
           }}>{relay.text || (ready ? 'Nothing on this terminal yet.' : 'Waiting for the terminal…')}</pre>}
         {typing && !isWindow && <span className="typing-hint">Typing goes straight to the terminal</span>}
         {isWindow && <div className={`window-feedback${failed ? ' failed' : ''}`}>{feedback}</div>}

@@ -7,6 +7,7 @@ The landing page and the web app of Remote Code, which lets you leave the desk w
 - **Landing page** at `/`: what Remote Code is, how to set it up, downloads, and links to every repository. Its story, a day away from the desk, is a small 3D town drawn with three.js in `src/landing/day`. Words and phone screens are in `story.ts`, movement and camera in `film.ts`, buildings in `town.ts`. Visitors who prefer less motion or have no graphics chip get the pictures in `public/day` instead. Those pictures, the scenes in `public/scene` and the link picture `public/share.jpg` are drawn from the same town: after changing it, run `npm run pictures`, or name a few, such as `npm run pictures -- scene/evening`.
 - **Home**: everything your assistants are waiting for, with buttons to answer, and everything that is shared now.
 - **AI workspaces**: start or continue Claude Code and Codex conversations, approve or decline, answer questions, and stop a response. Buttons under the message box change what the assistant may do without asking, its model, and how deeply it thinks.
+- **Dictation**: in an AI conversation, press the microphone and speak. Your own computer turns it into text, which waits in the message box until you send it. No speech service is used. The first time, the app offers the one-time download of about 160 MB that the computer needs for it.
 - **Terminals and app windows**: watch them live, type, click, scroll, drag and zoom.
 - **Computers**: connect one with a code, name it, and see whether it is online or when it last was.
 
@@ -54,8 +55,12 @@ Set `VITE_SITE_URL` to the public address, such as `https://code.example.com`, a
 ## Good to know
 
 - The account token stays in browser memory, so reloading asks you to sign in again.
-- A dead connection, for example after a phone changes networks, is noticed within 30 seconds. The app reconnects and reopens what you were looking at.
+- On a weak connection you see the newest part of a conversation first and the rest as it arrives, and after that only what is new is sent. When the connection drops, what you were reading and writing stays, and the app picks up where it left off.
+- "Reconnecting" under a conversation's name means that your computer lost its own connection. It has a minute to come back before the conversation leaves the list. Nothing can be sent to it meanwhile, so nothing arrives late.
+- A connection that stays silent is replaced within a minute.
+- Pictures of app windows cannot be sent as changes, so on a weak connection they only follow more slowly.
 - A message that fails, or may not have arrived, returns to the message box. It is never sent again by itself.
+- Browsers only allow the microphone on HTTPS addresses and on `localhost`. If your web server sends a `Permissions-Policy` or `Content-Security-Policy` header, it must allow the microphone and `blob:` scripts. One recording can last five minutes. It goes on while the connection is gone, and what you said is sent once it is back.
 - Input is delivered in order. If the app on the computer refuses a click, the typing meant for it is dropped and the reason is shown.
 
 ## Use a shared window
