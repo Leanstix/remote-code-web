@@ -14,7 +14,7 @@ async function open(page: Page) {
     state.raw = text => socket.send(text); state.drop = () => void socket.close({ code: 1012 });
     socket.onMessage(raw => {
       const message = JSON.parse(String(raw));
-      if (message.type === 'auth') { if (!state.online) { void socket.close({ code: 1012 }); return; } send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources: [chat] }); }
+      if (message.type === 'auth') { if (!state.online) { void socket.close({ code: 1012 }); return; } send({ type: 'ready', protocolVersion: 1 }); send({ type: 'sources', sources: [chat] }); if (state.kept) send({ type: 'sources', sources: [{ ...chat, status: 'working' }] }); }
       if (message.type === 'subscribe') { state.subscribed.push(message); send({ type: 'subscribed', deviceId: 'device', sourceId: 'chat', ...(state.kept ? { kept: true } : {}) }); }
       if (message.type === 'input') state.inputs.push(message);
     });
@@ -36,6 +36,7 @@ test('WEB-WEAK after a lost connection everything stays readable and only what i
   f.state.online = false; f.state.drop(); await expect(status(page, /Connection lost, reconnecting/)).toBeVisible();
   await expect(page.getByText(long)).toBeVisible(); await expect(f.box).toBeEditable(); await f.box.fill('Now the footer too'); await expect(f.send).toBeDisabled();
   f.state.online = f.state.kept = true; await expect.poll(() => f.state.subscribed.length, { timeout: 10_000 }).toBe(2); expect(f.state.subscribed[1].holds).toBe(mark(first));
+  await page.waitForTimeout(300); expect(f.state.subscribed, 'the list changed before the answer, and one answer is enough').toHaveLength(2);
   f.change(first, shown(long, 'Written while you were gone')); await expect(page.getByText('Written while you were gone')).toBeVisible();
   await expect(f.box).toHaveValue('Now the footer too'); await expect(f.send).toBeEnabled(); expect(f.state.inputs).toHaveLength(0);
 });
