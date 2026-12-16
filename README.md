@@ -55,9 +55,12 @@ Set `VITE_SITE_URL` to the public address, such as `https://code.example.com`, a
 ## Good to know
 
 - The account token stays in browser memory, so reloading asks you to sign in again.
-- A dead connection, for example after a phone changes networks, is noticed within 30 seconds. The app reconnects and reopens what you were looking at.
+- On a weak connection you see the newest part of a conversation first and the rest as it arrives, and after that only what is new is sent. When the connection drops, what you were reading and writing stays, and the app picks up where it left off.
+- "Reconnecting" under a conversation's name means that your computer lost its own connection. It has a minute to come back before the conversation leaves the list. Nothing can be sent to it meanwhile, so nothing arrives late.
+- A connection that stays silent is replaced within a minute.
+- Pictures of app windows cannot be sent as changes, so on a weak connection they only follow more slowly.
 - A message that fails, or may not have arrived, returns to the message box. It is never sent again by itself.
-- Browsers only allow the microphone on HTTPS addresses and on `localhost`. If your web server sends a `Permissions-Policy` or `Content-Security-Policy` header, it must allow the microphone and `blob:` scripts. One recording can last five minutes.
+- Browsers only allow the microphone on HTTPS addresses and on `localhost`. If your web server sends a `Permissions-Policy` or `Content-Security-Policy` header, it must allow the microphone and `blob:` scripts. One recording can last five minutes. It goes on while the connection is gone, and what you said is sent once it is back.
 - Input is delivered in order. If the app on the computer refuses a click, the typing meant for it is dropped and the reason is shown.
 
 ## Use a shared window
