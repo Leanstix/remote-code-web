@@ -12,7 +12,7 @@ export const repositories = [
 // Once published, put the store or release address in `url` and set `published` to true:
 // the buttons then say "Install" or "Download" and the build-it-yourself steps move out of the way.
 export const downloads = {
-  vscode: { published: false, url: `${github}/remote-code-vscode` },
+  vscode: { published: true, url: 'https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode' },
   android: { published: false, url: `${github}/remote-code-android` },
 };
 
