@@ -47,7 +47,7 @@ export function Transcript({ relay, source, composer }: { relay: Relay; source: 
       const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
     }}><div className="log-inner" ref={inner}>
       {relay.messages ? relay.messages.map((entry, index) => <Line key={index} entry={entry} />) : relay.text && <div className="plain-text">{relay.text}</div>}
-      {!relay.ready && <p className="hint">Opening the conversation…</p>}
+      {!relay.ready && !relay.messages && !relay.text && <p className="hint">Opening the conversation…</p>}
       {empty && <p className="hint">Say what you want done. The assistant works on {source.deviceName} and answers here.</p>}
       {working && <p className="working"><span className="cursor" />Working</p>}
     </div></div>

@@ -58,12 +58,12 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     if ('text' in typed) relay.type(typed.text); else relay.pressKey(typed.key, typed.modifiers, event.repeat);
   }
   const capture = interactive ? { tabIndex: 0, onKeyDown: press, onFocus: () => setTyping(true), onBlur: () => setTyping(false) } : { tabIndex: 0 };
-  const state = relay.link !== 'connected' ? 'Reconnecting' : !ready ? 'Opening' : !interactive || elsewhere ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
+  const state = relay.link !== 'connected' ? 'Reconnecting' : selected.away ? 'Reconnecting' : !ready ? 'Opening' : !interactive || elsewhere ? 'Live, watch only' : selected.keepUnlocked ? 'Live, stays unlocked' : 'Live';
   const failed = relay.notice && relay.failed;
   const feedback = <Feedback text={relay.notice} failed={relay.failed} pending={relay.pending} />;
   const composer = <form className="composer" onSubmit={submit}>
     <textarea className="field" rows={1} autoCapitalize={isChat ? 'sentences' : 'off'} autoCorrect={isChat ? 'on' : 'off'} spellCheck={isChat} maxLength={8000}
-      aria-label={isChat ? 'Message to AI session' : isWindow ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!interactive}
+      aria-label={isChat ? 'Message to AI session' : isWindow ? 'Text for application' : 'Message to terminal'} value={draft} disabled={!selected.interactive}
       placeholder={isChat ? selected.status === 'working' ? 'Add something while it works' : 'Send a follow-up' : isWindow ? 'Type in the window' : 'Type a command or reply'}
       onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
@@ -75,14 +75,14 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     {isWindow && <label className="check" title="Press Enter in the app after the text is sent">
       <input type="checkbox" aria-label="Press Enter after typing" checked={enter} onChange={event => setEnter(event.target.checked)} />Press Enter after</label>}
     {isChat && selected.interactive && <Dictate relay={relay} source={selected} onText={text => setDraft(current => `${current.trimEnd()}${current.trim() ? ' ' : ''}${text}`.slice(0, 8000))} />}
-    <button className="b main send" aria-label="Send" disabled={!interactive || relay.pending || !draft.trim()}><span>Send</span><Icon name="send" size={18} /></button>
+    <button className="b main send" aria-label="Send" disabled={!interactive || selected.away || relay.pending || !draft.trim()}><span>Send</span><Icon name="send" size={18} /></button>
   </form>;
 
   return <main className={`session session-${selected.kind}`} ref={stage}>
     <header className="session-bar">
       <button type="button" className="b icon-only plain back" aria-label="Back to shared list" onClick={relay.clear}><Icon name="back" /></button>
-      <div className="session-name"><h1>{isChat ? conversationName(selected) : selected.name}</h1><p>{kindOf(selected).label} on {selected.deviceName}</p></div>
-      <p className="live-state" role="status"><span className={ready ? 'cursor' : 'cursor waiting-cursor'} />{state}</p>
+      <div className="session-name"><h1>{isChat ? conversationName(selected) : selected.name}</h1><p aria-live="polite">{selected.away ? `${selected.deviceName} is reconnecting` : `${kindOf(selected).label} on ${selected.deviceName}`}</p></div>
+      <p className="live-state" role="status"><span className={ready && !selected.away ? 'cursor' : 'cursor waiting-cursor'} />{state}</p>
       {isChat && selected.status === 'working' && interactive && !elsewhere && <button type="button" className="b stop" aria-label="Stop" disabled={relay.pending} onClick={() => relay.command('/stop')}><Icon name="stop" size={18} /><span>Stop</span></button>}
       {workspace && !selected.aiWorkspace && <button type="button" className="b list-button" aria-label="Conversations" onClick={() => setList(true)}><Icon name="chat" /><span>Conversations</span></button>}
       {interactive && selected.keepUnlocked !== undefined && <button type="button" className="b unlock" aria-pressed={selected.keepUnlocked} aria-label="Keep computer unlocked"
