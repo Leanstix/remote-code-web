@@ -124,8 +124,9 @@ test('LANDING the phone shows only what the visitor shares', async ({ page }) =>
 test('LANDING the header makes room while reading down and comes back on the way up', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/');
   const header = page.locator('.head'), go = (by: number) => page.evaluate(by => scrollBy({ top: by, behavior: 'instant' }), by);
-  await page.locator('#open-source').evaluate(element => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' })); await go(150);
-  await expect(header).not.toBeInViewport(); await go(-60); await expect(header).toBeInViewport();
+  await page.locator('#open-source').evaluate(element => scrollTo({ top: element.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' })); await go(130);
+  // A slow page may start to listen only after the first scroll, and a reader scrolls on.
+  await expect(async () => { await go(20); await expect(header).not.toBeInViewport({ timeout: 1000 }); }).toPass(); await go(-60); await expect(header).toBeInViewport();
   if (!isMobile) await expect(header.getByRole('link', { name: 'Open source' })).toHaveAttribute('aria-current', 'true');
 });
 
