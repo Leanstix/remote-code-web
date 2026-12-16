@@ -54,3 +54,18 @@ test('WEB-WEAK a computer that lost its connection is said to be coming back, an
   await expect(page.getByText('Laptop is reconnecting').filter({ visible: true }).first()).toBeVisible(); await expect(page.getByText(long)).toBeVisible(); await expect(f.send).toBeDisabled(); await expect(f.box).toBeEditable();
   f.state.raw(JSON.stringify({ type: 'sources', sources: [chat] })); await expect(page.getByText('Laptop is reconnecting')).toHaveCount(0); await expect(f.send).toBeEnabled();
 });
+
+test('WEB-WEAK the newest stays in view while the rest of a long conversation arrives, until the reader moves up', async ({ page }) => {
+  const f = await open(page), all = Array.from({ length: 80 }, (_, at) => `Message ${at + 1} of a long conversation, with a few more words in it.`), log = page.getByRole('log');
+  const off = () => log.evaluate(element => Math.round(element.scrollHeight - element.scrollTop - element.clientHeight));
+  let before = shown(...all.slice(-2)); f.state.raw(before);
+  // Faster than a screen is drawn, as on a connection that got better.
+  for (const from of [60, 40, 79, 20, 0]) { const after = shown(...all.slice(from)); f.change(before, after); before = after; await page.waitForTimeout(from === 79 ? 0 : 12); }
+  await expect(log.getByText('Message 1 of')).toBeAttached(); await expect.poll(off).toBeLessThan(5);
+  // The view has just moved to the end, and more arrives before the page hears of it.
+  await log.evaluate(element => { element.scrollTop -= 1; const more = document.createElement('div'); more.style.height = '2000px'; more.id = 'more'; element.firstElementChild!.append(more); });
+  await page.waitForTimeout(200); expect(await off()).toBeLessThan(5); await log.evaluate(() => document.getElementById('more')!.remove()); await page.waitForTimeout(200);
+  await log.evaluate(element => { element.scrollTop = 300; }); await page.waitForTimeout(100);
+  f.change(before, shown(...all, 'One more')); await expect(log.getByText('One more')).toBeAttached(); await page.waitForTimeout(200); expect(await log.evaluate(element => element.scrollTop), 'whoever reads further up is left alone').toBe(300);
+  await log.evaluate(element => { element.scrollTop = element.scrollHeight; }); await page.waitForTimeout(100); f.state.raw(shown(...all, 'One more', 'And another')); await expect(log.getByText('And another')).toBeInViewport();
+});

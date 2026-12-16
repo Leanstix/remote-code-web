@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { withTables, type Table } from './table';
+import { useFollowing } from './useFollowing';
 import { keyOf, type Entry, type SharedSource, type useRelay } from './useRelay';
 import { conversationName, WaitingCard, whereabouts } from './Waiting';
 
@@ -31,11 +32,11 @@ export function Conversations({ relay, workspace, onPick }: { relay: Relay; work
 }
 
 export function Transcript({ relay, source, composer }: { relay: Relay; source: SharedSource; composer: ReactNode }) {
-  const log = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), following = useRef(true);
-  useEffect(() => { following.current = true; }, [source.id, source.deviceId]);
+  const log = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), following = useFollowing(60);
+  useEffect(() => { following.start(); }, [source.id, source.deviceId]);
   // The newest message is at the bottom; stop following only while the reader has scrolled up.
   useEffect(() => {
-    const follow = () => { if (log.current && following.current) log.current.scrollTop = log.current.scrollHeight; };
+    const follow = () => { if (log.current && following.end) log.current.scrollTop = log.current.scrollHeight; };
     const observer = new ResizeObserver(follow);
     observer.observe(inner.current!); observer.observe(log.current!);
     return () => observer.disconnect();
@@ -44,7 +45,7 @@ export function Transcript({ relay, source, composer }: { relay: Relay; source: 
   const empty = relay.ready && (relay.messages ? relay.messages.length === 0 : !relay.text);
   return <div className="talk">
     <div className="log" ref={log} role="log" aria-label="Conversation" tabIndex={0} onScroll={event => {
-      const element = event.currentTarget; following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 60;
+      const element = event.currentTarget; following.moved(element.scrollTop, element.scrollHeight, element.clientHeight);
     }}><div className="log-inner" ref={inner}>
       {relay.messages ? relay.messages.map((entry, index) => <Line key={index} entry={entry} />) : relay.text && <div className="plain-text">{relay.text}</div>}
       {!relay.ready && !relay.messages && !relay.text && <p className="hint">Opening the conversation…</p>}

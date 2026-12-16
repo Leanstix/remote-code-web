@@ -10,6 +10,7 @@ import { Shortcuts } from './Shortcuts';
 import { Choice, Dialog, touchScreen } from './ui';
 import { WindowView } from './WindowView';
 import { conversationName } from './Waiting';
+import { useFollowing } from './useFollowing';
 import { keyOf, type SharedSource, type useRelay } from './useRelay';
 
 // What survives switching between sources: unsent text for each, and whether the key row is open for each kind.
@@ -32,7 +33,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
   const stage = useRef<HTMLElement>(null);
   const windowFocus = useRef<HTMLDivElement>(null);
   const output = useRef<HTMLPreElement>(null);
-  const following = useRef(true);
+  const following = useFollowing(40);
   const returned = useRef(relay.undelivered);
   useEffect(() => { kept.drafts[keyOf(selected)] = draft; kept.keys[selected.kind] = keys; }, [draft, keys]);
   useEffect(() => {
@@ -41,7 +42,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
     setLive(false); setDraft(current => current || text);
   }, [relay.undelivered]);
   // The newest output is at the bottom; stop following only while the reader has scrolled up.
-  useEffect(() => { if (output.current && following.current) output.current.scrollTop = output.current.scrollHeight; }, [relay.text, live, keys]);
+  useEffect(() => { if (output.current && following.end) output.current.scrollTop = output.current.scrollHeight; }, [relay.text, live, keys]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -104,7 +105,7 @@ export function Session({ relay, selected, kept, onShare }: Props) {
             onPointer={(x, y, button, frameId) => { if (relay.pointer(x, y, button, frameId)) windowFocus.current?.focus({ preventScroll: true }); }} onScroll={relay.scroll} onDrag={relay.drag} /></div>
           : <pre ref={output} className="terminal" aria-label="Terminal output" {...capture} onScroll={event => {
             const element = event.currentTarget;
-            following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+            following.moved(element.scrollTop, element.scrollHeight, element.clientHeight);
           }}>{relay.text || (ready ? 'Nothing on this terminal yet.' : 'Waiting for the terminal…')}</pre>}
         {typing && !isWindow && <span className="typing-hint">Typing goes straight to the terminal</span>}
         {isWindow && <div className={`window-feedback${failed ? ' failed' : ''}`}>{feedback}</div>}
