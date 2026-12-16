@@ -20,6 +20,9 @@ test('LANDING the demo lets a visitor approve, ask for more and press a button o
 test('LANDING sharing instructions match the choice, and watch only never allows input', async ({ page }) => {
   await page.goto('/#set-up');
   const step = page.locator('#step-4'), press = (name: string | RegExp) => step.getByRole('button', { name }).click();
+  await expect(step.getByRole('link', { name: 'Install Remote Code from the Marketplace.' })).toHaveAttribute('href', 'https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode');
+  await expect(step).not.toContainText('code --install-extension');
+  await expect(page.locator('.after')).not.toContainText('The extension in the VS Code Marketplace');
   await expect(step.getByText('Remote Code: Share AI Workspace')).toBeVisible();
   await press('In a terminal'); await expect(step.getByText('remote-code share --ai-workspace')).toBeVisible();
   await press(/^A terminal/); await expect(step.getByText('remote-code share --pane %0 --interactive')).toBeVisible();
@@ -52,6 +55,7 @@ test('LANDING names only extension commands that exist', async ({ page }) => {
 
 test('LANDING leads to the accounts, the repositories and back', async ({ page, isMobile }) => {
   await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Get the VS Code extension', exact: true })).toHaveAttribute('href', 'https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode');
   for (const name of ['agent', 'web', 'android', 'vscode', 'server']) await expect(page.locator(`#open-source a[href="https://github.com/Leanstix/remote-code-${name}"]`)).toBeVisible();
   for (const name of ['LinkedIn', 'Instagram', 'X']) await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible();
   if (isMobile) { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Create an account' }).click(); }

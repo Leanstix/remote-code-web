@@ -35,7 +35,7 @@ const questions: [string, string][] = [
   ['What if I lose my phone?', 'Sign in from any browser and disconnect your computers. Each one then needs a new code before it can be reached again.'],
   ['Can I use my own server?', 'Yes. The relay is one small program with a SQLite file. Run it on a machine of yours and pair your computers with its address.'],
 ];
-const next = ['A signed Android app to download', 'The extension in the VS Code Marketplace', 'End-to-end encryption, so the relay cannot read what it passes on', 'Smoother video for app windows', 'Password reset and email confirmation', 'Copilot Chat conversations'];
+const next = ['A signed Android app to download', 'End-to-end encryption, so the relay cannot read what it passes on', 'Smoother video for app windows', 'Password reset and email confirmation', 'Copilot Chat conversations'];
 
 export default function Landing({ signedIn }: { signedIn: boolean }) {
   const [menu, setMenu] = useState(false);

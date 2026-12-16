@@ -26,7 +26,7 @@ Open `http://localhost:5173` and create an account. The app then shows how to co
 
 ## Change the links and the developer details
 
-[src/links.ts](src/links.ts) holds everything that is likely to change: the repository links, the downloads, and the section about the developer with its social links. The downloads point to GitHub for now. When the extension is in the Marketplace or an APK is released, set `published: true` there and change the URL. The developer profile is defined there, and its portfolio portrait is served locally from `public/developer/olamilekan.webp`.
+[src/links.ts](src/links.ts) holds everything that is likely to change: the repository links, the downloads, and the section about the developer with its social links. The VS Code extension download points to its published Marketplace listing. When an Android APK is released, set `published: true` there and change its URL. The developer profile is defined there, and its portfolio portrait is served locally from `public/developer/olamilekan.webp`.
 
 The shared agent installation command in that file is `npm install -g @remote-code/agent`. The dashboard, landing page instructions and setup preview all use it. Users need Node.js 24 or newer with npm; the agent is already built in the published package. Pairing commands use the configured `API_URL`, or the website's origin when it is unset.
 
