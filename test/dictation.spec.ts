@@ -57,11 +57,21 @@ test('DICTATION says why it failed and when nothing was heard', async ({ page })
   await button(page, 'Dismiss').click(); await expect(page.getByRole('alert')).toHaveCount(0); await expect(box(page)).toHaveValue('');
 });
 
-test('DICTATION losing the connection ends the recording and says so', async ({ page }) => {
-  const f = await open(page, chat); await button(page, 'Dictate').click(); await expect(button(page, 'Finish dictation')).toBeEnabled();
-  f.drop(); await expect(page.getByRole('timer')).toHaveCount(0); expect(f.pieces.some(piece => piece.last)).toBe(false);
-  await expect(page.getByRole('alert').filter({ hasText: 'The connection was lost' })).toBeVisible(); await expect(button(page, 'Dictate')).toBeDisabled();
-  await expect(page.getByText('Ready').first()).toBeVisible({ timeout: 10_000 }); await expect(box(page)).toHaveValue(''); await expect(button(page, 'Dictate')).toBeEnabled();
+test('DICTATION goes on while the connection is gone, and nothing that was said is missing', async ({ page }) => {
+  const f = await open(page, chat); await box(page).fill('Fix the footer'); await button(page, 'Dictate').click(); await expect(button(page, 'Finish dictation')).toBeEnabled();
+  f.drop(); await expect(page.getByText(/Connection lost, reconnecting/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveText('0:04', { timeout: 10_000 }); await expect(page.getByRole('alert')).toHaveCount(0);
+  await button(page, 'Finish dictation').click(); await expect(box(page)).toHaveValue('Fix the footer and the header too', { timeout: 10_000 });
+  expect([...new Set(f.pieces.map(piece => piece.part))]).toEqual([...new Set(f.pieces.map(piece => piece.part))].map((_, index) => index)); expect(f.pieces.filter(piece => piece.last)).toHaveLength(1);
+  const sound = new Map(f.pieces.map(piece => [piece.part, piece.audio])); expect([...sound.values()].reduce((all, audio) => all + Buffer.from(audio, 'base64').length, 0) / 16_000).toBeGreaterThan(3.5);
+});
+
+test('DICTATION a piece the computer could not take is sent again', async ({ page }) => {
+  let refused = 0;
+  const f = await open(page, chat, message => message.last && refused++ < 1 ? { ok: false, text: undefined, error: 'Laptop has a weak connection and is reconnecting.', retry: true } : {});
+  await button(page, 'Dictate').click(); await expect(button(page, 'Finish dictation')).toBeEnabled(); await button(page, 'Finish dictation').click();
+  await expect(box(page)).toHaveValue('and the header too', { timeout: 10_000 }); const last = f.pieces.filter(piece => piece.last);
+  expect(last).toHaveLength(2); expect(last[0].part).toBe(last[1].part); expect(last[0].audio).toBe(last[1].audio);
 });
 
 test('DICTATION keeps the screen on only while it listens', async ({ page }) => {

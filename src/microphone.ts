@@ -4,6 +4,9 @@ const listener = 'registerProcessor("listener",class extends AudioWorkletProcess
 export const canRecord = () => typeof AudioWorkletNode === 'function' && !!navigator.mediaDevices?.getUserMedia;
 export const language = () => navigator.language.split('-')[0].toLowerCase();
 
+// Browsers ask when listening starts.
+export const allow = async () => {};
+
 // Listens until the function it gives back is called. `onEnd` tells that the microphone was taken away.
 export async function listen(onSound: (samples: Float32Array, rate: number) => void, onEnd: () => void) {
   let stream: MediaStream;

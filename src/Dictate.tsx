@@ -15,7 +15,7 @@ export function Dictate({ relay, source, onText }: { relay: ReturnType<typeof us
   return <>
     <div className="dictating" role="group" aria-label="Dictation">
       {state === 'off' ? <button type="button" className="b icon-only plain" aria-label="Dictate" title="Speak your message" disabled={!relay.ready} onClick={() => source.dictation === 100 ? start() : setSetup(true)}><Icon name="mic" /></button>
-        : state === 'writing' ? <span className="working" role="status"><span className="cursor" />Writing</span>
+        : state === 'writing' ? <span className="working" role="status"><span className="cursor" />{relay.ready && !source.away ? 'Writing' : 'Waiting for the connection'}</span>
         : <><span className="time" role="timer" aria-label="Recording">{time(seconds)}</span>
           <button type="button" className="b icon-only plain" aria-label="Cancel dictation" onClick={cancel}><Icon name="close" /></button>
           <button type="button" className="b icon-only on" aria-label="Finish dictation" disabled={state === 'starting'} onClick={finish}><Icon name="check" /></button></>}
