@@ -33,7 +33,7 @@ export const developer = {
     { name: 'GitHub', url: github },
     { name: 'Portfolio', url: 'https://leanstix.github.io/AleshinloyeOlamilekan.github.io/' },
     { name: 'LinkedIn', url: 'https://www.linkedin.com/in/aleshinloye-olamilekan-765855218' },
-    { name: 'Instagram', url: 'https://www.instagram.com/leanstixx2024/' },
+    { name: 'Instagram', url: 'https://www.instagram.com/the.aleshinloye/' },
     { name: 'X', url: 'https://x.com/Aleshinloy7974' },
     { name: 'Email', url: 'mailto:leanstixx@gmail.com' },
   ],
