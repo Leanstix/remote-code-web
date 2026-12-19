@@ -23,8 +23,8 @@ test('LANDING sharing instructions match the choice, and watch only never allows
   await expect(step.getByRole('link', { name: 'Install Remote Code from the Marketplace.' })).toHaveAttribute('href', 'https://marketplace.visualstudio.com/items?itemName=AleshinloyeOlamilekan.remote-code-vscode');
   await expect(step).not.toContainText('code --install-extension');
   await expect(page.locator('.after')).not.toContainText('The extension in the VS Code Marketplace');
-  await expect(step.getByText('Remote Code: Share AI Workspace')).toBeVisible();
-  await press('In a terminal'); await expect(step.getByText('remote-code share --ai-workspace')).toBeVisible();
+  await expect(step.getByText('Remote Code: Share All AI Workspaces')).toBeVisible();
+  await press('In a terminal'); await expect(step.getByText('remote-code share --all-ai-workspaces')).toBeVisible();
   await press(/^A terminal/); await expect(step.getByText('remote-code share --pane %0 --interactive')).toBeVisible();
   await press('Watch only'); await expect(step.getByText('remote-code share --pane %0', { exact: true })).toBeVisible();
   await press(/^An app window/); await expect(step.getByText('remote-code share --window window:123:0', { exact: true })).toBeVisible();

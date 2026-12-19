@@ -56,15 +56,15 @@ const Step = ({ n, title, children }: { n: number; title: string; children: Reac
 
 type From = 'vscode' | 'terminal';
 type What = 'ai' | 'terminal' | 'window';
-const things: [What, string, string, IconName][] = [['ai', 'AI conversations', 'Claude Code and Codex in one project', 'chat'], ['terminal', 'A terminal', 'One that is open in tmux', 'terminal'], ['window', 'An app window', 'Your editor, a browser, anything', 'window']];
+const things: [What, string, string, IconName][] = [['ai', 'AI conversations', 'Claude Code and Codex across projects', 'chat'], ['terminal', 'A terminal', 'One that is open in tmux', 'terminal'], ['window', 'An app window', 'Your editor, a browser, anything', 'window']];
 
 function Chooser() {
   const [from, setFrom] = useState<From>('vscode');
   const [what, setWhat] = useState<What>('ai');
   const [access, setAccess] = useState<'control' | 'watch'>('control');
   const control = access === 'control', flag = control ? ' --interactive' : '';
-  const palette = { ai: 'Remote Code: Share AI Workspace', terminal: 'Remote Code: Share Terminal', window: 'Remote Code: Share App Window' }[what];
-  const after = { ai: 'Every conversation in the project is now on your phone, and you can start new ones from there.', terminal: 'The terminal keeps running exactly as it was. Sharing only adds a second pair of eyes and hands.', window: 'You get a live picture of that one window. The rest of the screen is never captured.' }[what];
+  const palette = { ai: 'Remote Code: Share All AI Workspaces', terminal: 'Remote Code: Share Terminal', window: 'Remote Code: Share App Window' }[what];
+  const after = { ai: 'Discovered projects appear separately on your phone. Choose one to continue or start conversations.', terminal: 'The terminal keeps running exactly as it was. Sharing only adds a second pair of eyes and hands.', window: 'You get a live picture of that one window. The rest of the screen is never captured.' }[what];
   return <div className="chooser">
     <div className="chooser-pick">
       <div className="things" role="group" aria-label="What to share">{things.map(([id, name, text, icon]) => <button type="button" key={id} className="thing" aria-pressed={what === id} onClick={() => setWhat(id)}><Icon name={icon} size={26} /><strong>{name}</strong><small>{text}</small></button>)}</div>
@@ -75,10 +75,10 @@ function Chooser() {
         <li><p><strong>Add the extension, once.</strong> {downloads.vscode.published ? <a href={downloads.vscode.url}>Install Remote Code from the Marketplace.</a> : <>It is not in the Marketplace yet, so build it from <a href={downloads.vscode.url}>its repository</a>:</>}</p>
           {!downloads.vscode.published && <Command>{`${clone('vscode')}\nnpm ci && npm run package\ncode --install-extension remote-code-vscode-*.vsix`}</Command>}</li>
         <li><p>Open the command palette with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>, or <kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>P</kbd> on a Mac, and run <strong>{palette}</strong>.</p></li>
-        {what === 'ai' ? <li><p>A terminal opens and says the project is shared. If you use Codex, reload the window once when VS Code offers it.</p></li>
+        {what === 'ai' ? <li><p>A terminal opens and keeps the discovered workspaces shared. If you use Codex, reload the window once when VS Code offers it.</p></li>
           : <li><p>Choose {what === 'terminal' ? 'the terminal' : 'the window'} from the list, then <strong>{control ? 'Allow control' : 'Watch only'}</strong>.{what === 'window' && ' On Wayland, your desktop shows its own picker instead of the list.'}</p></li>}
         <li><p>{after} To stop, press <kbd>Ctrl</kbd> <kbd>C</kbd> in the terminal that opened.</p></li></ol>
-        : <ol>{what === 'ai' ? <li><p>Go to the project folder and share it.</p><Command>{'cd ~/projects/my-app\nremote-code share --ai-workspace'}</Command></li>
+        : <ol>{what === 'ai' ? <li><p>Run this on the workstation to share its discovered AI workspaces.</p><Command>{'remote-code share --all-ai-workspaces'}</Command></li>
           : <><li><p>List what you can share.</p><Command>{what === 'terminal' ? 'remote-code panes' : 'remote-code windows'}</Command></li>
             <li><p>Share one, using its ID from the list.{what === 'window' && ' On Wayland the ID is always portal:window.'}</p><Command>{what === 'terminal' ? `remote-code share --pane %0${flag}` : `remote-code share --window window:123:0${flag}`}</Command></li></>}
           <li><p>{after} Press <kbd>Ctrl</kbd> <kbd>C</kbd> to stop.</p></li></ol>}

@@ -19,7 +19,7 @@ test('SETUP instructions install the npm package and cover terminals and windows
   await expect(page.locator('main')).toContainText('If the agent is already installed, skip to the next step.');
   paired = true; await signIn();
   await page.getByRole('button', { name: 'Share something' }).filter({ visible: true }).first().click();
-  await expect(page.getByText('remote-code share --ai-workspace')).toBeVisible();
+  await expect(page.getByText('remote-code share --all-ai-workspaces')).toBeVisible();
   await page.getByRole('button', { name: /^Terminal/ }).click();
   await expect(page.getByText('remote-code share --pane %0 --interactive')).toBeVisible();
   await page.getByRole('button', { name: 'Watch only' }).click();
